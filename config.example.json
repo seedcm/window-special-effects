@@ -18,5 +18,6 @@
   "breathDepth": 0.55,
   "breathSpeed": 1.0,
   "idleDelay": 2.2,
-  "renderer": "gpu"
+  "renderer": "gpu",
+  "motion": "cw"
 }

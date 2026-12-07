@@ -431,6 +431,27 @@ PanelWindow {
                                 WseSection {
                                     width: contentColumn.width
                                     theme: panel.theme
+                                    title: "运动 / MOTION"
+                                    hint: "顺时针或逆时针环绕；向左/右/上/下会把亮部向对应边汇聚。"
+                                    WseSegmented {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        current: panel.app.motion
+                                        options: [
+                                            { key: "cw", label: "顺时针" },
+                                            { key: "ccw", label: "逆时针" },
+                                            { key: "left", label: "向左" },
+                                            { key: "right", label: "向右" },
+                                            { key: "top", label: "向上" },
+                                            { key: "bottom", label: "向下" }
+                                        ]
+                                        onSelected: function(key) { panel.app.setValue("motion", key) }
+                                    }
+                                }
+
+                                WseSection {
+                                    width: contentColumn.width
+                                    theme: panel.theme
                                     title: "渲染 / RENDERER"
                                     hint: "切换后自动重启服务。GPU 默认独显；CPU 使用 Mesa llvmpipe，占用更高。"
                                     WseSegmented {
@@ -536,6 +557,7 @@ PanelWindow {
                                             breathing: panel.app.breathing
                                             breathDepth: panel.app.breathDepth
                                             breathSpeed: panel.app.breathSpeed
+                                            motion: panel.app.motion
                                             padding: Math.max(panel.app.padding, panel.app.thickness * 2 + 8)
                                             edges: panel.app.edgeVector
                                             seed: panel.app.effectSeed

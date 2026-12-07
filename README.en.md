@@ -18,6 +18,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - **Breathing**: on/off with adjustable depth and speed; changes glow intensity/reach, not window geometry.
 - **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
+- **Motion**: clockwise, counter-clockwise, or gather the bright part toward the left/right/top/bottom edge.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 
@@ -63,12 +64,13 @@ The installer copies the runtime, installs the CLI and GPU launcher, seeds the G
     window-effects set breathSpeed 1.0
     window-effects set idleDelay 2.2
     window-effects set renderer gpu
+    window-effects set motion ccw
     window-effects set idlePause false
     window-effects set fps 60
     window-effects reload
     window-effects doctor
 
-Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, breathing, breathDepth, breathSpeed, idleDelay, renderer, thickness, speed, padding, fps, fullscreen, idlePause.
+Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, thickness, speed, padding, fps, fullscreen, idlePause.
 
 ## GPU
 

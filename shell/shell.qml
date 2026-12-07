@@ -27,6 +27,7 @@ ShellRoot {
     property real breathSpeed: 1.0
     property real idleDelay: 2.2
     property string renderer: "gpu"
+    property string motion: "cw"
     property real thickness: 3.0
     property real speed: 1.0
     property int padding: 40
@@ -115,6 +116,10 @@ ShellRoot {
         else if (key === "breathDepth") breathDepth = clamp(Number(value), 0, 1)
         else if (key === "breathSpeed") breathSpeed = clamp(Number(value), 0.2, 3)
         else if (key === "idleDelay") idleDelay = clamp(Number(value), 0.5, 30)
+        else if (key === "motion") {
+            var modes = ["cw", "ccw", "left", "right", "top", "bottom"]
+            if (modes.indexOf(String(value)) >= 0) motion = String(value)
+        }
         else if (key === "renderer") {
             var r = String(value)
             if ((r === "gpu" || r === "cpu") && r !== renderer) {
@@ -141,7 +146,7 @@ ShellRoot {
             brightness: brightness, clarity: clarity, density: density,
             opacity: effectOpacity, color: effectColor, breathing: breathing,
             breathDepth: breathDepth, breathSpeed: breathSpeed, idleDelay: idleDelay,
-            renderer: renderer,
+            renderer: renderer, motion: motion,
             thickness: thickness, speed: speed,
             padding: padding, fps: fps, fullscreen: fullscreen, idlePause: idlePause
         }
@@ -168,6 +173,8 @@ ShellRoot {
         if (d.breathSpeed !== undefined) breathSpeed = clamp(Number(d.breathSpeed), 0.2, 3)
         if (d.idleDelay !== undefined) idleDelay = clamp(Number(d.idleDelay), 0.5, 30)
         if (d.renderer === "gpu" || d.renderer === "cpu") renderer = d.renderer
+        if (["cw", "ccw", "left", "right", "top", "bottom"].indexOf(String(d.motion)) >= 0)
+            motion = String(d.motion)
         if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
         if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
         if (d.padding !== undefined) padding = Math.round(clamp(Number(d.padding), 0, 96))

@@ -19,6 +19,7 @@ Item {
     property bool breathing: true
     property real breathDepth: 0.35
     property real breathSpeed: 1.0
+    property string motion: "cw"
     property real padding: 40
     property real seed: 0
 
@@ -39,6 +40,11 @@ Item {
         property real uTime: root.time
         property real uBreathDepth: root.breathing ? root.breathDepth : 0.0
         property real uBreathSpeed: root.breathSpeed
+        property real uMotion: root.motion === "ccw" ? 1.0
+            : root.motion === "left" ? 2.0
+            : root.motion === "right" ? 3.0
+            : root.motion === "top" ? 4.0
+            : root.motion === "bottom" ? 5.0 : 0.0
         property vector4d uEdges: root.edges
         property color uAccent: root.accent
         property real uPad: root.padding

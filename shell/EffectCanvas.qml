@@ -23,6 +23,7 @@ Item {
     property bool breathing: true
     property real breathDepth: 0.35
     property real breathSpeed: 1.0
+    property string motion: "cw"
     property real seed: 0
     property int generation: 0
 
@@ -70,6 +71,7 @@ Item {
     Binding { target: effectLoader.item; property: "breathing"; value: canvas.breathing; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "breathDepth"; value: canvas.breathDepth; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "breathSpeed"; value: canvas.breathSpeed; when: effectLoader.item !== null }
+    Binding { target: effectLoader.item; property: "motion"; value: canvas.motion; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "padding"; value: canvas.padding; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "seed"; value: canvas.seed; when: effectLoader.item !== null }
 }

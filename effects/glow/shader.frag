@@ -18,6 +18,7 @@ layout(std140, binding = 0) uniform buf {
   float uTime;
   float uBreathDepth;
   float uBreathSpeed;
+  float uMotion;
   vec4 uEdges;
   vec4 uAccent;
   float uPad;
@@ -59,8 +60,22 @@ void main() {
   // highlight jump at atan()'s +/-pi seam (the middle of the left edge).
   float lobes = max(1.0, floor(1.0 + uDensity * 2.0 + 0.5));
   float sharp = 5.0 + uClarity * 10.0;
-  float sweep = pow(0.5 + 0.5 * cos(ang * lobes - uTime * 1.70 + uSeed), sharp);
-  float sweep2 = pow(0.5 + 0.5 * cos(ang * (lobes + 1.0) + uTime * 0.90 + 2.0), sharp * 1.4) * 0.55;
+  // 0 = clockwise, 1 = counter-clockwise, 2..5 = gather toward left/right/top/bottom.
+  float direction = (uMotion > 0.5 && uMotion < 1.5) ? -1.0 : 1.0;
+  float sweep = pow(0.5 + 0.5 * cos(ang * lobes - uTime * 1.70 * direction + uSeed), sharp);
+  float sweep2 = pow(0.5 + 0.5 * cos(ang * (lobes + 1.0) + uTime * 0.90 * direction + 2.0), sharp * 1.4) * 0.55;
+
+  if (uMotion > 1.5) {
+    // The light wave travels from the opposite edge toward the chosen edge;
+    // sideEnergy makes the chosen side brighter so the energy visibly gathers.
+    float axis = uMotion < 2.5 ? -q.x
+               : uMotion < 3.5 ? q.x
+               : uMotion < 4.5 ? -q.y : q.y;
+    float sideEnergy = smoothstep(-0.85, 1.0, axis);
+    float flow = 0.5 + 0.5 * sin(axis * 5.0 - uTime * 2.10 + uSeed);
+    sweep = (0.35 + 0.65 * sideEnergy) * (0.55 + 0.45 * flow);
+    sweep2 = 0.10 + 0.12 * sideEnergy;
+  }
   // A wide border must read as a soft glow, not a solid frame. Gaussian
   // profiles have no flat plateau or hard inner/outer edges.
   float t = max(uThickness, 1.0);

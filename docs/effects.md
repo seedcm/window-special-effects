@@ -48,6 +48,7 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
 | clarity | real | 清晰度，越高细节越锐利 |
 | density | real | 密集度，控制图案频率 |
 | effectOpacity | real | 透明度，0 到 1 |
+| motion | string | cw / ccw / left / right / top / bottom |
 | breathing | bool | 是否开启呼吸 |
 | breathDepth | real | 呼吸深度，0 到 1；默认 0.55，0 等价关闭 |
 | breathSpeed | real | 呼吸速度倍率，0.2 到 3 |
@@ -73,6 +74,7 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
         property real clarity: 0.6
         property real density: 1
         property real effectOpacity: 0.9
+        property string motion: "cw"
         property bool breathing: true
         property real breathDepth: 0.35
         property real breathSpeed: 1.0
@@ -98,6 +100,11 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
             property real uTime: root.time
             property real uBreathDepth: root.breathing ? root.breathDepth : 0.0
             property real uBreathSpeed: root.breathSpeed
+            property real uMotion: root.motion === "ccw" ? 1.0
+                : root.motion === "left" ? 2.0
+                : root.motion === "right" ? 3.0
+                : root.motion === "top" ? 4.0
+                : root.motion === "bottom" ? 5.0 : 0.0
             property vector4d uEdges: root.edges
             property color uAccent: root.accent
             property real uPad: root.padding
@@ -130,6 +137,7 @@ Qt 6 的 ShaderEffect 只接受 qsb 编译后的文件。varying 写法已经过
       float uTime;
       float uBreathDepth;
       float uBreathSpeed;
+      float uMotion;
       vec4 uEdges;
       vec4 uAccent;
       float uPad;

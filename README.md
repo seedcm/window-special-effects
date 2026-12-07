@@ -14,10 +14,12 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **低占用**：默认 30fps；呼吸关闭时到达空闲时间后停帧（0%）；呼吸开启时空闲以 8fps 低速呼吸（约 1%）。
 - **位置**：四边、仅顶部/底部/左侧/右侧、上下、左右；已处理顶栏/侧栏的 reserved 偏移。
 - **参数**：亮度、清晰度、密集度、透明度、边框宽度、光晕范围、速度、帧率、全屏显示、空闲暂停。
+- **运动**：顺时针 / 逆时针 / 向左 / 向右 / 向上 / 向下。
 - **自定义颜色**：8 个预设色 + HEX 输入，直接作用到扫光、光晕和边框。
 - **呼吸**：可开关，深度和速度可调，只改变光晕强度/范围，不改变窗口几何。
 - **自定义空闲时间**：0.5–15 秒可选，到点停帧；呼吸开启时保留低速呼吸。
 - **GPU / CPU 渲染**：设置里可切换；GPU 默认独显，CPU 使用 Mesa llvmpipe 软件 OpenGL。
+- **运动方向**：顺时针、逆时针，或把亮部向左/右/上/下汇聚。
 - **系统圆角**：不再提供圆角设置，直接使用 Hyprland 的 decoration:rounding。
 - **设置面板**：明亮卡片、位置、参数滑杆、空闲暂停开关、实时预览。
 - **快捷键和 CLI**：Super+Alt+W 开关，D 设置，0 关闭。
@@ -88,13 +90,14 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
     window-effects set breathSpeed 1.0
     window-effects set idleDelay 2.2
     window-effects set renderer gpu
+    window-effects set motion ccw
     window-effects set idlePause true
     window-effects list-effects
     window-effects reload           # 重启服务，重载编译后的 .qsb
     window-effects edit             # 打开特效目录
     window-effects doctor           # 自检
 
-设置键：enabled、effect、position、brightness、clarity、density、opacity、color、breathing、breathDepth、breathSpeed、idleDelay、renderer、thickness、speed、padding、fps、fullscreen、idlePause。
+设置键：enabled、effect、position、brightness、clarity、density、opacity、color、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、thickness、speed、padding、fps、fullscreen、idlePause。
 
 ### 设置面板
 
@@ -105,6 +108,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **形态**：边框宽度、光晕范围、速度、帧率、全屏显示、空闲暂停。
 - **呼吸**：开关、深度、速度。
 - **空闲暂停时间**：0.5–15 秒；到点停帧，切换焦点或修改设置时恢复；呼吸开启时保留 8fps 低速呼吸。
+- **运动**：顺时针、逆时针、向左、向右、向上、向下；后四项把亮部向对应边汇聚。
 - **渲染器**：GPU / CPU；切换后自动重启服务。GPU 默认独显，CPU 使用 Mesa llvmpipe。
 - 圆角不提供开关，始终跟随系统的 decoration:rounding。
 - 边框变粗时，覆盖层会自动扩大，避免粗边框被表面边界硬切。
