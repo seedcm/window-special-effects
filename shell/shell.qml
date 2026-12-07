@@ -23,9 +23,10 @@ ShellRoot {
     property real effectOpacity: 0.9
     property string effectColor: "#f2f2f2"
     property bool breathing: true
-    property real breathDepth: 0.35
+    property real breathDepth: 0.55
     property real breathSpeed: 1.0
     property real idleDelay: 2.2
+    property string renderer: "gpu"
     property real thickness: 3.0
     property real speed: 1.0
     property int padding: 40
@@ -47,6 +48,7 @@ ShellRoot {
     readonly property var catalogEffect: catalog.find(effect)
     readonly property bool effectsVisible: effectsEnabled && winState.active === true && !settingsOpen
         && (fullscreen || !Number(winState.fullscreen || 0))
+    readonly property bool idleBreathing: breathing && idlePause && effectsVisible && !recentlyActive
     readonly property var edgeVector: {
         switch (position) {
         case "top": return Qt.vector4d(1, 0, 0, 0)
@@ -113,6 +115,16 @@ ShellRoot {
         else if (key === "breathDepth") breathDepth = clamp(Number(value), 0, 1)
         else if (key === "breathSpeed") breathSpeed = clamp(Number(value), 0.2, 3)
         else if (key === "idleDelay") idleDelay = clamp(Number(value), 0.5, 30)
+        else if (key === "renderer") {
+            var r = String(value)
+            if ((r === "gpu" || r === "cpu") && r !== renderer) {
+                renderer = r
+                markActive()
+                flushConfig()
+                rendererRestartTimer.restart()
+            }
+            return
+        }
         else if (key === "thickness") thickness = clamp(Number(value), 1, 20)
         else if (key === "speed") speed = clamp(Number(value), 0.1, 4)
         else if (key === "padding") padding = Math.round(clamp(Number(value), 0, 96))
@@ -129,6 +141,7 @@ ShellRoot {
             brightness: brightness, clarity: clarity, density: density,
             opacity: effectOpacity, color: effectColor, breathing: breathing,
             breathDepth: breathDepth, breathSpeed: breathSpeed, idleDelay: idleDelay,
+            renderer: renderer,
             thickness: thickness, speed: speed,
             padding: padding, fps: fps, fullscreen: fullscreen, idlePause: idlePause
         }
@@ -154,6 +167,7 @@ ShellRoot {
         if (d.breathDepth !== undefined) breathDepth = clamp(Number(d.breathDepth), 0, 1)
         if (d.breathSpeed !== undefined) breathSpeed = clamp(Number(d.breathSpeed), 0.2, 3)
         if (d.idleDelay !== undefined) idleDelay = clamp(Number(d.idleDelay), 0.5, 30)
+        if (d.renderer === "gpu" || d.renderer === "cpu") renderer = d.renderer
         if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
         if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
         if (d.padding !== undefined) padding = Math.round(clamp(Number(d.padding), 0, 96))
@@ -293,17 +307,33 @@ ShellRoot {
 
     Timer {
         id: frameTimer
-        interval: 1000 / Math.max(24, root.fps)
+        // When breathing is on, keep a low-rate timer alive after the idle
+        // delay so the pulse remains visible instead of freezing.
+        interval: root.idleBreathing ? 125 : (1000 / Math.max(24, root.fps))
         repeat: true
         running: root.settingsOpen
             || (root.effectsVisible
-                && (!root.idlePause || root.recentlyActive || revealAnim.running))
+                && (!root.idlePause || root.recentlyActive || revealAnim.running
+                    || root.breathing))
         onTriggered: {
             if (root.effectsVisible && root.effectReveal < 0.999
                 && !revealAnim.running && !revealTimer.running)
                 revealTimer.restart()
             root.clock += interval / 1000
         }
+    }
+
+    Timer {
+        id: rendererRestartTimer
+        interval: 450
+        repeat: false
+        onTriggered: rendererRestart.running = true
+    }
+
+    Process {
+        id: rendererRestart
+        command: ["systemctl", "--user", "restart", "window-effects.service"]
+        running: false
     }
 
     Timer {
@@ -479,6 +509,8 @@ ShellRoot {
             var b = value === true || value === "true" || value === "on" || value === "1"
             if (k === "enabled" || k === "fullscreen" || k === "idlePause" || k === "breathing")
                 root.setValue(k, b)
+            else if (k === "renderer")
+                root.setValue(k, String(value))
             else if (k === "brightness" || k === "clarity" || k === "density" || k === "opacity"
                      || k === "thickness" || k === "speed" || k === "padding" || k === "fps"
                      || k === "breathDepth" || k === "breathSpeed" || k === "idleDelay")

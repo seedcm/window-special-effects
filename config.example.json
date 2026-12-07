@@ -15,7 +15,8 @@
   "idlePause": true,
   "color": "#f2f2f2",
   "breathing": true,
-  "breathDepth": 0.35,
+  "breathDepth": 0.55,
   "breathSpeed": 1.0,
-  "idleDelay": 2.2
+  "idleDelay": 2.2,
+  "renderer": "gpu"
 }

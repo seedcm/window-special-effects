@@ -1,22 +1,23 @@
 # window-special-effects · 窗口特效
 
 **为当前获得焦点的窗口画一圈流动的冷光。**
-Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 默认空闲停帧
+Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼吸 / 停帧
 
 ![明亮效果](docs/screenshots/glow.jpg)
 
-只跟随**焦点窗口**：一层贴合窗口的小型 Wayland layer 表面，一段可替换的 GLSL 着色器。默认是“明亮”效果，圆角跟随系统，空闲时停止渲染。
+只跟随**焦点窗口**：一层贴合窗口的小型 Wayland layer 表面，一段可替换的 GLSL 着色器。默认是“明亮”效果，圆角跟随系统；空闲时降到低速呼吸，关闭呼吸后停帧。
 
 ## 特性
 
 - **只作用于焦点窗口**：Hyprland Lua 桥写入窗口几何，Quickshell 用一层小表面贴住。
 - **默认独显**：存在 NVIDIA 独显时，启动器默认用 PRIME render offload 跑 Quickshell；可用 WINDOW_EFFECTS_GPU=integrated 切回核显。
-- **低占用**：默认 30fps；到达设定的空闲时间后停帧，保留最后一帧，待机 CPU 约 0%。
+- **低占用**：默认 30fps；呼吸关闭时到达空闲时间后停帧（0%）；呼吸开启时空闲以 8fps 低速呼吸（约 1%）。
 - **位置**：四边、仅顶部/底部/左侧/右侧、上下、左右；已处理顶栏/侧栏的 reserved 偏移。
 - **参数**：亮度、清晰度、密集度、透明度、边框宽度、光晕范围、速度、帧率、全屏显示、空闲暂停。
 - **自定义颜色**：8 个预设色 + HEX 输入，直接作用到扫光、光晕和边框。
 - **呼吸**：可开关，深度和速度可调，只改变光晕强度/范围，不改变窗口几何。
-- **自定义空闲时间**：0.5–15 秒可选，到点停帧。
+- **自定义空闲时间**：0.5–15 秒可选，到点停帧；呼吸开启时保留低速呼吸。
+- **GPU / CPU 渲染**：设置里可切换；GPU 默认独显，CPU 使用 Mesa llvmpipe 软件 OpenGL。
 - **系统圆角**：不再提供圆角设置，直接使用 Hyprland 的 decoration:rounding。
 - **设置面板**：明亮卡片、位置、参数滑杆、空闲暂停开关、实时预览。
 - **快捷键和 CLI**：Super+Alt+W 开关，D 设置，0 关闭。
@@ -86,13 +87,14 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 默认空闲停
     window-effects set breathDepth 0.35
     window-effects set breathSpeed 1.0
     window-effects set idleDelay 2.2
+    window-effects set renderer gpu
     window-effects set idlePause true
     window-effects list-effects
     window-effects reload           # 重启服务，重载编译后的 .qsb
     window-effects edit             # 打开特效目录
     window-effects doctor           # 自检
 
-设置键：enabled、effect、position、brightness、clarity、density、opacity、color、breathing、breathDepth、breathSpeed、idleDelay、thickness、speed、padding、fps、fullscreen、idlePause。
+设置键：enabled、effect、position、brightness、clarity、density、opacity、color、breathing、breathDepth、breathSpeed、idleDelay、renderer、thickness、speed、padding、fps、fullscreen、idlePause。
 
 ### 设置面板
 
@@ -102,7 +104,8 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 默认空闲停
 - **颜色**：8 个预设色块 + HEX 输入，实时作用到扫光和光晕。
 - **形态**：边框宽度、光晕范围、速度、帧率、全屏显示、空闲暂停。
 - **呼吸**：开关、深度、速度。
-- **空闲暂停时间**：0.5–15 秒；到点停帧，切换焦点或修改设置时恢复。
+- **空闲暂停时间**：0.5–15 秒；到点停帧，切换焦点或修改设置时恢复；呼吸开启时保留 8fps 低速呼吸。
+- **渲染器**：GPU / CPU；切换后自动重启服务。GPU 默认独显，CPU 使用 Mesa llvmpipe。
 - 圆角不提供开关，始终跟随系统的 decoration:rounding。
 - 边框变粗时，覆盖层会自动扩大，避免粗边框被表面边界硬切。
 
@@ -124,19 +127,32 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 默认空闲停
 
     QSG_INFO=1 qs -c window-effects 2>&1 | grep -i 'OpenGL VENDOR'
 
+CPU 渲染（Mesa llvmpipe，ShaderEffect 仍然有效，但占用更高）：
+
+    window-effects set renderer cpu
+
+切回 GPU：
+
+    window-effects set renderer gpu
+
 ## 性能
 
 本机：Intel Core Ultra 7 155H，RTX 4060 Laptop，3072×1920@165。
 
 | 状态 | 单核 CPU |
 | --- | --- |
-| 空闲停帧（最后一帧仍显示） | 0.0% |
+| 呼吸关闭，空闲停帧（最后一帧仍显示） | 0.0% |
+| 呼吸开启，空闲 8fps | 约 1.0% |
 | 明亮 30fps（默认，NVIDIA） | 约 1.6% |
-| 明亮 60fps | 视分辨率与驱动而定 |
+| CPU 渲染（llvmpipe） | 明显更高，按需选择 |
 
-Quickshell 空闲 RSS 约 180MB（含设置面板 QML/GPU 缓存）。默认 30fps；到达设定的空闲时间后停帧（默认 2.2 秒）。想让它一直动，关闭设置里的“空闲暂停动画”，或：
+Quickshell 空闲 RSS 约 180–240MB（打开设置后 QML/GPU 缓存会上升）。默认 30fps；空闲时间默认 2.2 秒。想持续全速动画，关闭设置里的“空闲暂停动画”：
 
     window-effects set idlePause false
+
+关闭呼吸可以获得完全 0% 的空闲帧：
+
+    window-effects set breathing false
 
 ## 写自己的特效
 

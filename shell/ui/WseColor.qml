@@ -20,6 +20,24 @@ Item {
         return "#" + s.toLowerCase()
     }
 
+    function applyHex() {
+        var next = normalize(hex.text)
+        if (next.length > 0) {
+            root.picked(next)
+            hex.text = next.toUpperCase()
+        } else {
+            hex.text = String(root.value).toUpperCase()
+        }
+    }
+
+    function pickPreset(c) {
+        hex.focus = false
+        root.picked(c)
+        hex.text = String(c).toUpperCase()
+    }
+
+    onValueChanged: if (hex && !hex.activeFocus) hex.text = String(value).toUpperCase()
+
     Column {
         width: parent.width
         spacing: 10
@@ -37,16 +55,16 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.picked(parent.color)
+                        onClicked: root.pickPreset(parent.color)
                     }
                 }
             }
         }
 
         Row {
-            spacing: 9
+            spacing: 8
             Rectangle {
-                width: 128; height: 34; radius: 8
+                width: 120; height: 34; radius: 8
                 color: root.theme.card
                 border.width: 1
                 border.color: root.theme.border
@@ -63,15 +81,25 @@ Item {
                     font.family: root.theme.fontFamily
                     font.pixelSize: 12
                     selectByMouse: true
-                    onEditingFinished: {
-                        var next = root.normalize(text)
-                        if (next.length > 0) {
-                            root.picked(next)
-                            text = next.toUpperCase()
-                        } else {
-                            text = String(root.value).toUpperCase()
-                        }
-                    }
+                    onAccepted: root.applyHex()
+                }
+            }
+            Rectangle {
+                width: 46; height: 34; radius: 8
+                color: root.theme.card
+                border.width: 1
+                border.color: root.theme.border
+                Text {
+                    anchors.centerIn: parent
+                    text: "应用"
+                    color: root.theme.foreground
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 11
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.applyHex()
                 }
             }
             Rectangle {
@@ -79,13 +107,6 @@ Item {
                 color: root.value
                 border.width: 1
                 border.color: root.theme.border
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "自定义 HEX"
-                color: root.theme.muted
-                font.family: root.theme.fontFamily
-                font.pixelSize: 10
             }
         }
     }

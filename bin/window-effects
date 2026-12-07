@@ -38,9 +38,10 @@ DEFAULTS = {
     "opacity": 0.9,
     "color": "#f2f2f2",
     "breathing": True,
-    "breathDepth": 0.35,
+    "breathDepth": 0.55,
     "breathSpeed": 1.0,
     "idleDelay": 2.2,
+    "renderer": "gpu",
     "thickness": 3.0,
     "speed": 1.0,
     "padding": 40,
@@ -62,6 +63,7 @@ SETTABLE = {
     "breathDepth": ("float", 0.0, 1.0),
     "breathSpeed": ("float", 0.2, 3.0),
     "idleDelay": ("float", 0.5, 30.0),
+    "renderer": ("choice", None, None),
     "thickness": ("float", 1.0, 20.0),
     "speed": ("float", 0.1, 4.0),
     "padding": ("int", 0, 96),
@@ -328,6 +330,8 @@ def parse_value(key: str, raw: str):
             raise ValueError(f"position must be one of: {', '.join(POSITIONS)}")
         if key == "effect" and raw not in effect_ids():
             raise ValueError(f"effect must be one of: {', '.join(effect_ids())}")
+        if key == "renderer" and raw not in ("gpu", "cpu"):
+            raise ValueError("renderer must be gpu or cpu")
         return raw
     if kind == "color":
         value = raw.strip()
@@ -416,6 +420,11 @@ def cmd_set(args) -> int:
     save_config(cfg)
     if running():
         ipc("reloadConfig")
+    if args.key == "renderer":
+        if service_exists():
+            systemctl("restart", SERVICE)
+        else:
+            print("window-effects: restart the app to apply the renderer", file=sys.stderr)
     print(f"{args.key} = {value}")
     return 0
 
@@ -440,7 +449,8 @@ def cmd_status(args) -> int:
     print(f"特效：{'开' if cfg.get('enabled') else '关'}  {cfg.get('effect')}  {POSITIONS.get(cfg.get('position'), cfg.get('position'))}")
     print(f"亮度 {cfg.get('brightness')}  清晰度 {cfg.get('clarity')}  密集度 {cfg.get('density')}  透明度 {cfg.get('opacity')}")
     print(f"颜色 {cfg.get('color', '#f2f2f2')}  呼吸 {'开' if cfg.get('breathing', True) else '关'}  "
-          f"深度 {cfg.get('breathDepth', 0.35)}  空闲 {cfg.get('idleDelay', 2.2)}s")
+          f"深度 {cfg.get('breathDepth', 0.55)}  空闲 {cfg.get('idleDelay', 2.2)}s  "
+          f"渲染 {cfg.get('renderer', 'gpu')}")
     win = state.get("window", {}) if isinstance(state, dict) else {}
     if isinstance(state, dict) and state.get("active") and isinstance(win, dict):
         print(f"焦点：{win.get('class', '?')}  {win.get('w', 0)}×{win.get('h', 0)} @ {win.get('x', 0)},{win.get('y', 0)}")

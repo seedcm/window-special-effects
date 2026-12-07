@@ -65,14 +65,14 @@ void main() {
   // profiles have no flat plateau or hard inner/outer edges.
   float t = max(uThickness, 1.0);
   float breathWave = 0.5 - 0.5 * cos(uTime * max(0.05, uBreathSpeed) * 2.0);
-  float breathe = 1.0 - uBreathDepth * 0.38 * breathWave;
+  float breathe = 1.0 - uBreathDepth * 0.70 * breathWave;
   // One soft profile: no bright core, no hard inner/outer edge. Wider
   // borders become a broad low-alpha glow instead of a solid frame.
   float band = exp(-pow(abs(d) / (t * 0.70 + 2.0), 2.0));
   // Glow outward from the window edge; do not paint a frame inside the
   // window content, especially when the border width is large.
   float outside = smoothstep(-1.5, 0.0, d);
-  float haloReach = max(8.0, uPad * 0.55 * (1.0 + uBreathDepth * 0.18 * breathWave));
+  float haloReach = max(8.0, uPad * 0.55 * (1.0 + uBreathDepth * 0.30 * breathWave));
   float halo = exp(-dist / haloReach) * (0.18 + 0.82 * max(sweep, sweep2))
              * smoothstep(-2.0, 0.0, d);
   float thickAtten = 1.0 / (1.0 + t * 0.055);

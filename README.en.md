@@ -1,22 +1,23 @@
 # window-special-effects · focused-window glow
 
 **A travelling cool light around the window you are using.**
-Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU shader · idle stop-frame by default
+Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU shader · idle breathing / stop-frame
 
 ![Glow effect](docs/screenshots/glow.jpg)
 
-Only the focused window gets the effect: one small Wayland layer surface hugging the window, driven by an editable GLSL shader. The built-in effect is Glow. Corner radius follows the system; rendering stops when idle.
+Only the focused window gets the effect: one small Wayland layer surface hugging the window, driven by an editable GLSL shader. The built-in effect is Glow. Corner radius follows the system; idle drops to a low-rate breath, then stops when breathing is off.
 
 ## Features
 
 - Focused window only, tracked by a small Hyprland Lua bridge.
 - **Discrete GPU by default** when an NVIDIA GPU is available (PRIME render offload); WINDOW_EFFECTS_GPU=integrated opts out.
-- **Low usage**: 30 fps by default; the frame timer stops after the configured idle delay while the last frame stays visible, so idle CPU is ~0%.
+- **Low usage**: 30 fps by default; with breathing off the frame timer stops after the idle delay (0%). With breathing on it keeps a low-rate 8 fps pulse (~1%).
 - Edges: all four, single edge, or opposite pairs; screen reserved areas are handled.
 - Brightness, clarity, density, opacity, edge width, glow extent, speed, FPS, fullscreen, idle pause.
 - **Custom color**: 8 presets plus a HEX field, applied to the sweep, halo and border.
 - **Breathing**: on/off with adjustable depth and speed; changes glow intensity/reach, not window geometry.
-- **Custom idle delay**: 0.5–15 s, then the frame timer stops.
+- **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
+- **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 
@@ -61,12 +62,13 @@ The installer copies the runtime, installs the CLI and GPU launcher, seeds the G
     window-effects set breathDepth 0.35
     window-effects set breathSpeed 1.0
     window-effects set idleDelay 2.2
+    window-effects set renderer gpu
     window-effects set idlePause false
     window-effects set fps 60
     window-effects reload
     window-effects doctor
 
-Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, breathing, breathDepth, breathSpeed, idleDelay, thickness, speed, padding, fps, fullscreen, idlePause.
+Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, breathing, breathDepth, breathSpeed, idleDelay, renderer, thickness, speed, padding, fps, fullscreen, idlePause.
 
 ## GPU
 
@@ -79,16 +81,26 @@ Check the renderer:
 
     QSG_INFO=1 qs -c window-effects 2>&1 | grep -i 'OpenGL VENDOR'
 
+CPU rendering (Mesa llvmpipe; ShaderEffect still works, at a higher cost):
+
+    window-effects set renderer cpu
+
+Back to GPU:
+
+    window-effects set renderer gpu
+
 ## Performance
 
 On this machine (Intel Core Ultra 7 155H, RTX 4060, 3072×1920@165):
 
 | State | One-core CPU |
 | --- | --- |
-| Idle, last frame visible | 0.0% |
+| Breathing off, idle stop-frame | 0.0% |
+| Breathing on, idle 8 fps | ~1.0% |
 | Glow at 30 fps (default, NVIDIA) | ~1.6% |
+| CPU renderer (llvmpipe) | noticeably higher |
 
-Quickshell idle RSS is about 180 MB including the settings panel QML/GPU cache. Turn idle pause off if you want continuous animation.
+Quickshell idle RSS is about 180–240 MB depending on whether the settings panel has been opened. Turn idle pause off for continuous full-rate animation; turn breathing off for a true 0% idle frame timer.
 
 ## Effects
 

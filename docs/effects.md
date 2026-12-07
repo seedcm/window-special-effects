@@ -49,7 +49,7 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
 | density | real | 密集度，控制图案频率 |
 | effectOpacity | real | 透明度，0 到 1 |
 | breathing | bool | 是否开启呼吸 |
-| breathDepth | real | 呼吸深度，0 到 1；0 等价关闭 |
+| breathDepth | real | 呼吸深度，0 到 1；默认 0.55，0 等价关闭 |
 | breathSpeed | real | 呼吸速度倍率，0.2 到 3 |
 | edges | vector4d | 显示边：x=上，y=右，z=下，w=左；1 表示显示 |
 | accent | color | 扫光颜色；宿主传用户自定义色，effect.json 的 accent 作默认 |

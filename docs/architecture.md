@@ -68,26 +68,26 @@ PanelWindow 的关键属性：
 - 切换焦点、修改设置或打开设置面板会重新唤醒一个完整空闲周期的动画。
 - 设置里的“空闲暂停动画”可以关闭，关闭后持续按 fps 渲染。
 
-没有按键/音频输入，所以动画只在焦点变化、设置变化后的一小段时间内运行；待机 CPU 为 0。
+没有按键/音频输入，所以动画只在焦点变化、设置变化后的一小段时间内运行。呼吸关闭时，空闲到点后帧定时器停止，待机 CPU 为 0；呼吸开启时保留 8fps 的低速呼吸，空闲 CPU 约 1%。
 
 ## 颜色、呼吸和粗边框
 
 - effectColor（#RRGGBB）通过 uAccent 进入着色器；设置面板提供 8 个预设和 HEX 输入。
 - 呼吸使用 uBreathDepth / uBreathSpeed：深度 0 表示关闭，速度控制周期；只调制光晕 alpha 和 halo 半径，不改变表面几何。
+- 呼吸开启且空闲时，帧定时器从 30fps 降到 8fps，而不是完全停止；这样仍能看到明暗变化，同时把空闲 CPU 控制在约 1%。
 - 边框越粗，覆盖层自动按 max(padding, thickness*2+8) 扩大；避免粗边框被 10px 的 padding 表面裁成硬矩形。
 - 着色器用单个高斯 profile 代替扁平 core/line 双层轮廓；粗边框是低 alpha 的宽光晕，而不是实心画框。
 - 角频率取整 + 10px 表面 alpha 渐隐，解决左侧 atan 接缝和贴屏硬切。
 
-## 独显
+## 渲染器
 
-~/.local/lib/window-effects/run-window-effects 是启动器：
+~/.local/lib/window-effects/run-window-effects 是启动器，读取 config.json 的 renderer：
 
-- 检测 nvidia-smi 是否能看到 GPU；
-- 有 NVIDIA 时设置 __NV_PRIME_RENDER_OFFLOAD=1、__GLX_VENDOR_LIBRARY_NAME=nvidia、__EGL_VENDOR_LIBRARY_FILENAMES（NVIDIA EGL）和 __VK_LAYER_NV_optimus；
-- 没有独显或 WINDOW_EFFECTS_GPU=integrated 时直接 exec qs。
+- renderer=gpu：检测 nvidia-smi；有 NVIDIA 时设置 PRIME/EGL 环境，使用独显；没有独显或 WINDOW_EFFECTS_GPU=integrated 时使用核显；
+- renderer=cpu：设置 LIBGL_ALWAYS_SOFTWARE=1、GALLIUM_DRIVER=llvmpipe、MESA_LOADER_DRIVER_OVERRIDE=llvmpipe 和 Mesa EGL vendor，使用 CPU 软件 OpenGL；ShaderEffect 仍然可用；
 - systemd 服务读取可选的 ~/.config/window-effects/gpu.env；要固定核显，写 WINDOW_EFFECTS_GPU=integrated 后重启服务。
 
-本机验证：默认渲染器从 Mesa Intel Arc 变为 NVIDIA GeForce RTX 4060；QSG_INFO=1 能看到 OpenGL VENDOR: NVIDIA Corporation。
+本机验证：GPU 模式渲染器为 NVIDIA GeForce RTX 4060；CPU 模式为 Mesa llvmpipe (LLVM 23.1.5)。切换设置后服务会自动重启。
 
 ## 左侧接缝
 
@@ -104,11 +104,12 @@ PanelWindow 的关键属性：
 
 | 场景 | 单核 CPU | 备注 |
 | --- | --- | --- |
-| 空闲停帧 | 0.0% | 最后一帧仍显示 |
-| 明亮 30 fps（默认，NVIDIA） | 约 1.6% | 停帧关闭时测量 |
+| 呼吸关闭，空闲停帧 | 0.0% | 最后一帧仍显示 |
+| 呼吸开启，空闲 8fps | 约 1.0% | 低速呼吸 |
+| 明亮 30 fps（默认，NVIDIA） | 约 1.6% | 全速动画时测量 |
 | 明亮 60 fps | 视分辨率/驱动 | 设置可调 |
 
-Quickshell 空闲 RSS 约 180 MB（含设置面板 QML/GPU 缓存）。GPU 由 RTX 4060 渲染；实际 GPU 占用取决于驱动和分辨率，光晕只画边框带，窗口内部提前 return。
+Quickshell 空闲 RSS 约 180–240 MB（打开设置面板后 QML/GPU 缓存会上升）。GPU 模式由 RTX 4060 渲染；CPU 模式由 llvmpipe 渲染，占用明显更高。光晕只画边框带，窗口内部提前 return。
 
 ## 安全与隐私
 

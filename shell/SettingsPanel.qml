@@ -414,7 +414,7 @@ PanelWindow {
                                         width: parent.width
                                         theme: panel.theme
                                         label: "空闲暂停动画"
-                                        hint: "到达设定时间后停帧；切换焦点或修改设置时恢复。"
+                                        hint: "到达设定时间后停帧；开启呼吸时保留低速呼吸。"
                                         checked: panel.app.idlePause
                                         onToggled: function(value) { panel.app.setValue("idlePause", value) }
                                     }
@@ -431,13 +431,30 @@ PanelWindow {
                                 WseSection {
                                     width: contentColumn.width
                                     theme: panel.theme
+                                    title: "渲染 / RENDERER"
+                                    hint: "切换后自动重启服务。GPU 默认独显；CPU 使用 Mesa llvmpipe，占用更高。"
+                                    WseSegmented {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        current: panel.app.renderer
+                                        options: [
+                                            { key: "gpu", label: "GPU" },
+                                            { key: "cpu", label: "CPU" }
+                                        ]
+                                        onSelected: function(key) { panel.app.setValue("renderer", key) }
+                                    }
+                                }
+
+                                WseSection {
+                                    width: contentColumn.width
+                                    theme: panel.theme
                                     title: "呼吸 / BREATH"
                                     hint: "让光晕缓慢起伏；深度和速度都可以调。"
                                     WseToggle {
                                         width: parent.width
                                         theme: panel.theme
                                         label: "呼吸"
-                                        hint: "只改变光晕的强度与范围，不改变窗口几何。"
+                                        hint: "只改变光晕的强度与范围；开启时空闲会以低帧率继续呼吸。"
                                         checked: panel.app.breathing
                                         onToggled: function(value) { panel.app.setValue("breathing", value) }
                                     }
