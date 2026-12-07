@@ -40,6 +40,11 @@ local function write_state(w)
   local mon_scale = mon and mon.scale or 1.0
   local mon_x = mon and mon.x or 0
   local mon_y = mon and mon.y or 0
+  local reserved = mon and mon.reserved or {}
+  local res_left = reserved.left or 0
+  local res_top = reserved.top or 0
+  local res_right = reserved.right or 0
+  local res_bottom = reserved.bottom or 0
   local border = hl.get_config("general.border_size") or 2
   local rounding = hl.get_config("decoration.rounding") or 8
   local workspace = w.workspace and w.workspace.id or 0
@@ -47,11 +52,14 @@ local function write_state(w)
   f:write(string.format(
     '{"active":true,"address":"%s","x":%d,"y":%d,"w":%d,"h":%d,' ..
     '"monitor":"%s","monitorX":%d,"monitorY":%d,"scale":%.4f,' ..
+    '"reserved":[%d,%d,%d,%d],' ..
     '"fullscreen":%d,"floating":%s,"border":%d,"rounding":%d,' ..
     '"workspace":%d,"class":"%s","title":"%s"}',
     esc(w.address), math.floor(num(at.x, 0)), math.floor(num(at.y, 0)),
     math.floor(num(size.x, 0)), math.floor(num(size.y, 0)),
     esc(mon_name), math.floor(num(mon_x, 0)), math.floor(num(mon_y, 0)), num(mon_scale, 1.0),
+    math.floor(num(res_left, 0)), math.floor(num(res_top, 0)),
+    math.floor(num(res_right, 0)), math.floor(num(res_bottom, 0)),
     math.floor(num(w.fullscreen, 0)),
     (w.floating == true) and "true" or "false",
     math.floor(num(border, 2)), math.floor(num(rounding, 8)),

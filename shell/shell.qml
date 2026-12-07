@@ -44,6 +44,8 @@ ShellRoot {
     property bool configLoaded: false
     property bool suppressConfigRead: false
     property bool stateLoaded: false
+    property var monitorReserved: ({})
+    property real effectReveal: 0
 
     readonly property var catalogEffect: catalog.find(effect)
     readonly property bool effectsVisible: effectsEnabled && winState.active === true && !settingsOpen
@@ -164,10 +166,41 @@ ShellRoot {
         saveTimer.restart()
     }
 
+    function commitState(next) {
+        var prev = winState || ({ active: false })
+        var prevAddress = String(prev.address || "")
+        var nextAddress = String(next.address || "")
+        var hadFocus = prev.active === true
+        var hasFocus = next.active === true
+        var addressChanged = hasFocus && nextAddress.length > 0 && nextAddress !== prevAddress
+        var invalid = hasFocus && (Number(next.w) <= 4 || Number(next.h) <= 4)
+        var newFocus = hasFocus && !hadFocus
+
+        // Do not show the surface sliding from the old window to the new one.
+        // Drop it instantly, let the compositor settle, then fade in on the new window.
+        if (addressChanged || invalid || newFocus) {
+            effectReveal = 0
+            revealAnim.stop()
+            revealTimer.restart()
+        }
+
+        winState = next
+        lastStateAt = Date.now()
+        stateLoaded = true
+
+        if (invalid) stateReprobe.restart()
+        if (hasFocus && !invalid && effectReveal < 0.01 && !revealTimer.running)
+            revealTimer.restart()
+    }
+
     function applyState(raw) {
         var d
         try { d = JSON.parse(raw) } catch (e) { return }
         if (!d || typeof d !== "object") return
+        var reserved = [0, 0, 0, 0]
+        if (Array.isArray(d.reserved) && d.reserved.length >= 4)
+            reserved = [Number(d.reserved[0]) || 0, Number(d.reserved[1]) || 0,
+                        Number(d.reserved[2]) || 0, Number(d.reserved[3]) || 0]
         var next = {
             active: d.active === true,
             address: String(d.address || ""),
@@ -179,13 +212,26 @@ ShellRoot {
             class: String(d.class || ""),
             title: String(d.title || ""),
             border: Number(d.border) || 0,
-            rounding: Number(d.rounding) || 0
+            rounding: Number(d.rounding) || 0,
+            reserved: reserved
         }
-        winState = next
-        lastStateAt = Date.now()
-        stateLoaded = true
-        if (next.active && (next.w <= 4 || next.h <= 4))
-            stateReprobe.restart()
+        commitState(next)
+    }
+
+    function applyMonitors(raw) {
+        try {
+            var list = JSON.parse(raw)
+            if (!Array.isArray(list)) return
+            var map = {}
+            for (var i = 0; i < list.length; i++) {
+                var m = list[i]
+                if (!m || !m.name) continue
+                var r = Array.isArray(m.reserved) ? m.reserved : [0, 0, 0, 0]
+                map[String(m.name)] = [Number(r[0]) || 0, Number(r[1]) || 0,
+                                       Number(r[2]) || 0, Number(r[3]) || 0]
+            }
+            monitorReserved = map
+        } catch (e) {}
     }
 
     function applyHyprctl(raw) {
@@ -194,15 +240,16 @@ ShellRoot {
         if (!d || !d.address) return
         var screens = Quickshell.screens
         var mon = screens.length ? screens[Math.min(Number(d.monitor) || 0, screens.length - 1)] : null
-        winState = {
+        var monName = mon ? String(mon.name) : ""
+        var reserved = monitorReserved[monName] || [0, 0, 0, 0]
+        commitState({
             active: true, address: String(d.address), x: Number(d.at && d.at[0]) || 0,
             y: Number(d.at && d.at[1]) || 0, w: Number(d.size && d.size[0]) || 0,
-            h: Number(d.size && d.size[1]) || 0, monitor: mon ? String(mon.name) : "",
+            h: Number(d.size && d.size[1]) || 0, monitor: monName,
             fullscreen: Number(d.fullscreen) || 0, floating: d.floating === true,
-            class: String(d.class || ""), title: String(d.title || ""), border: 2, rounding: 6
-        }
-        lastStateAt = Date.now()
-        stateLoaded = true
+            class: String(d.class || ""), title: String(d.title || ""),
+            border: 2, rounding: 6, reserved: reserved
+        })
     }
 
     function probeActive() {
@@ -212,7 +259,7 @@ ShellRoot {
     function snapshot() {
         return {
             active: winState.active, enabled: effectsEnabled, effect: effect, position: position,
-            settingsOpen: settingsOpen, window: winState,
+            settingsOpen: settingsOpen, reveal: effectReveal, window: winState,
             levels: { level: reactive.level, key: reactive.keyLevel, mic: reactive.micLevel,
                       play: reactive.playLevel, bass: reactive.bass, mid: reactive.mid, treble: reactive.treble },
             audioReady: reactive.audioReady
@@ -233,6 +280,11 @@ ShellRoot {
     }
 
     EffectOverlay { app: root }
+
+    onEffectsVisibleChanged: {
+        if (effectsVisible && winState.active && winState.w > 4 && winState.h > 4 && effectReveal < 0.01)
+            revealTimer.restart()
+    }
 
     SettingsPanel { app: root; theme: theme; catalog: catalog }
 
@@ -300,6 +352,34 @@ ShellRoot {
         stdout: StdioCollector { waitForEnd: true; onStreamFinished: root.applyHyprctl(text) }
     }
 
+    Process {
+        id: monitorProbe
+        command: ["hyprctl", "monitors", "-j"]
+        running: true
+        stdout: StdioCollector { waitForEnd: true; onStreamFinished: root.applyMonitors(text) }
+    }
+
+    Timer {
+        id: revealTimer
+        interval: 130
+        repeat: false
+        onTriggered: {
+            if (root.effectsVisible && root.winState.active
+                && root.winState.w > 4 && root.winState.h > 4)
+                revealAnim.restart()
+        }
+    }
+
+    NumberAnimation {
+        id: revealAnim
+        target: root
+        property: "effectReveal"
+        from: 0
+        to: 1
+        duration: 180
+        easing.type: Easing.OutCubic
+    }
+
     Timer {
         id: stateReprobe
         interval: 180
@@ -317,6 +397,13 @@ ShellRoot {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
+            var focusEvents = ["activewindow", "activewindowv2", "workspace", "focusedmon"]
+            if (focusEvents.indexOf(event.name) >= 0) {
+                // Hide before the state file arrives, so the old frame never
+                // appears to slide over the newly focused window.
+                root.effectReveal = 0
+                revealAnim.stop()
+            }
             var names = ["activewindow", "activewindowv2", "openwindow", "closewindow",
                          "movewindow", "fullscreen", "workspace", "focusedmon"]
             if (names.indexOf(event.name) >= 0 && Date.now() - root.lastStateAt > 1400)

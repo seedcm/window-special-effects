@@ -256,7 +256,7 @@ PanelWindow {
                                 theme: panel.theme
                                 text: "重载特效"
                                 glyph: "↻"
-                                onClicked: panel.app.reloadEffectsNow()
+                                onClicked: restartProc.running = true
                             }
                         }
 
@@ -671,6 +671,12 @@ PanelWindow {
     Process {
         id: openDir
         command: ["xdg-open", panel.app.effectsDir]
+        running: false
+    }
+
+    Process {
+        id: restartProc
+        command: ["systemctl", "--user", "restart", "window-effects.service"]
         running: false
     }
 }

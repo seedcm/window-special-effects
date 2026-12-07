@@ -17,6 +17,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · 纯 GPU 着色器 · 没有粒�
 ## 特性
 
 - **只作用于焦点窗口**：Hyprland Lua 桥把焦点窗口的几何写入运行时状态，Quickshell 用一层小表面贴住它。
+- **切换不滑框**：焦点切换时旧框立即隐藏，新窗口稳定后再淡入，看起来像窗口自己点亮；顶栏/侧栏的 reserved 预留区也会从坐标里扣掉，不会整体偏移。
 - **特效是 GPU 着色器**：没有逐帧 CPU 粒子，没有截图回读；窗口内部提前 return，只画边框和光晕。
 - **三种默认效果**：火焰、波纹、明亮；支持导入自己的 GLSL 效果。
 - **位置**：四边、仅顶部/底部/左侧/右侧、上下、左右。
@@ -102,7 +103,7 @@ Gitee 镜像：
     window-effects set position top
     window-effects set playback true
     window-effects list-effects
-    window-effects reload           # 重载 effects 目录和当前着色器
+    window-effects reload           # 重启服务并重载特效
     window-effects edit             # 打开特效目录
     window-effects doctor           # 自检
 
@@ -119,6 +120,7 @@ Gitee 镜像：
 - **响应**：按键脉冲、麦克风、系统音频；三组电平表；按键/音频增益和平滑。
 - **实时预览**：一块模拟窗口，滑杆会同时作用到真实窗口和预览。
 - Esc 或点击面板外关闭；关闭后焦点回到原来的窗口。
+- “重载特效”会重启服务，确保新编译的 .qsb 真正生效。
 
 ## 响应输入
 

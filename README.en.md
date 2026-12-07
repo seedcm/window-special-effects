@@ -17,6 +17,7 @@ Only the focused window gets an effect. The overlay is one small Wayland layer s
 ## Features
 
 - Focused window only, tracked by a tiny Hyprland Lua bridge.
+- No sliding frame on focus change: the old surface is hidden immediately and the new one fades in after the window settles. Reserved bar space is subtracted so the effect does not shift down.
 - GPU shader effects: no CPU particles, no screen capture, no per-frame file IO.
 - Three built-in effects, plus an editable QML + GLSL effect format.
 - Positions: all four edges, one edge, or two opposite edges.
@@ -79,7 +80,7 @@ Check it:
     window-effects set position top
     window-effects set playback true
     window-effects list-effects
-    window-effects reload
+    window-effects reload   # restarts the service so a new QSB is picked up
     window-effects doctor
 
 Settable keys: enabled, effect, position, brightness, clarity, density, opacity, thickness, speed, padding, radius, fps, fullscreen, keyboard, keyGain, mic, playback, audioGain, smoothing.
@@ -96,7 +97,7 @@ Settable keys: enabled, effect, position, brightness, clarity, density, opacity,
     window-effects new-effect plasma --name "Plasma"
     $EDITOR ~/.config/window-effects/effects/plasma/shader.frag
     window-effects compile plasma
-    window-effects reload
+    window-effects reload   # restarts the service so a new QSB is picked up
     window-effects effect plasma
 
 Each effect directory contains effect.qml, shader.frag, shader.frag.qsb, and effect.json. The QML root declares the host contract; the shader is Qt 6 Vulkan-style GLSL with a std140 uniform block whose first two members are qt_Matrix and qt_Opacity.

@@ -201,6 +201,8 @@ uniform 的含义和 QML 属性一一对应；uSize 是表面尺寸，不是窗�
     window-effects reload
     window-effects effect plasma
 
+window-effects reload 会重启 Quickshell 服务。Qt 会按 URL 缓存 QSB，简单地重建 ShaderEffect 可能仍然读到旧文件；重启是最可靠的重载方式。
+
 qsb 找不到时：
 
     sudo pacman -S qt6-shadertools
@@ -213,7 +215,7 @@ qsb 找不到时：
 
     systemctl --user restart window-effects.service
 
-重载会重新创建 ShaderEffect 并读取新的 .qsb；着色器内部的状态会从头开始。
+重启服务会重新读取 .qsb；设置面板会短暂关闭，效果随后自动恢复。
 
 ## 调试
 

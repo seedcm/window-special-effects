@@ -50,6 +50,8 @@ Quickshell 自带的 Hyprland 模块能收到 activewindow 事件，但新窗口
 
 再按屏幕边界裁切。窗口靠近屏幕边缘时，表面会缩小，着色器里的 uWinPos 会相应平移；窗口中心仍然透明。
 
+Hyprland 的窗口坐标是相对整个输出的，而 Quickshell 的 layer surface 顶/左锚点使用“可用区域”（已被顶栏/侧栏 reserved 缩进）。所以把 Geometry 交给 layer shell 之前，要再减去 reserved.left / reserved.top；否则有顶栏时整个特效会向下偏移一个栏高。桥接文件把 reserved 写进状态，偏移计算在 EffectOverlay 里完成。
+
 PanelWindow 的关键属性：
 
     WlrLayershell.layer: Overlay
@@ -60,6 +62,8 @@ PanelWindow 的关键属性：
     color: transparent
 
 所有效果共用一个 EffectCanvas；切换窗口时只更新 PanelWindow 的 margins/size 和传给着色器的 uWinPos/uWinSize，不重建表面。窗口内部在噪声采样前提前 return，因此大部分像素只做一次 SDF 计算。
+
+焦点切换时不会让旧框滑到新窗口：Hyprland 的 activewindow 事件一到就把 effectReveal 置 0 并隐藏 layer 表面，等几何在新窗口稳定后再用 180 ms 淡入。窗口自身移动/缩放时不隐藏，效果保持贴附。
 
 ## 效果加载
 

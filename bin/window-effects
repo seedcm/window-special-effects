@@ -492,12 +492,33 @@ def cmd_compile(args) -> int:
     return compile_effects(args.effect)
 
 
+def wait_running(seconds: float = 8.0) -> bool:
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if running():
+            return True
+        time.sleep(0.2)
+    return False
+
+
 def cmd_reload(args) -> int:
-    if not running() and not start():
+    # QSB files are cached by URL by Qt's shader loader. A service restart is
+    # the only dependable way to pick up a freshly compiled shader.
+    if service_exists():
+        ok, out = systemctl("restart", SERVICE)
+        if not ok:
+            print(f"window-effects: restart failed: {out}", file=sys.stderr)
+            return 1
+        if not wait_running():
+            print("window-effects: service restarted but did not answer", file=sys.stderr)
+            return 1
+        print("已重启并重载特效")
+        return 0
+    stop()
+    if not start():
         return 1
-    ok, out = ipc("reloadEffects")
-    print(out or ("已重载" if ok else "重载失败"))
-    return 0 if ok else 1
+    print("已重启并重载特效")
+    return 0
 
 
 def cmd_edit(args) -> int:

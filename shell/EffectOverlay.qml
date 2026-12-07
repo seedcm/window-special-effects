@@ -14,24 +14,36 @@ Item {
     readonly property real wh: Number(st.h) || 0
     readonly property real pad: app.padding
 
+    // Hyprland reports reserved space (bar, dock) in logical pixels. Quickshell
+    // positions top/left-anchored layer surfaces inside that available area, so
+    // subtract the reserved top/left before handing margins to the compositor.
+    readonly property var reserved: (st.reserved && st.reserved.length >= 4)
+        ? st.reserved : [0, 0, 0, 0]
+    readonly property real availLeft: Number(reserved[0]) || 0
+    readonly property real availTop: Number(reserved[1]) || 0
+
     readonly property real surfLeft: Math.max(0, wx - pad)
     readonly property real surfTop: Math.max(0, wy - pad)
     readonly property real surfRight: Math.min(scr ? scr.width : (wx + ww + pad), wx + ww + pad)
     readonly property real surfBottom: Math.min(scr ? scr.height : (wy + wh + pad), wy + wh + pad)
-    readonly property real sw: Math.max(0, surfRight - surfLeft)
-    readonly property real sh: Math.max(0, surfBottom - surfTop)
-    readonly property real ox: wx - surfLeft
-    readonly property real oy: wy - surfTop
+    readonly property real marginLeft: Math.max(0, surfLeft - availLeft)
+    readonly property real marginTop: Math.max(0, surfTop - availTop)
+    readonly property real actualLeft: availLeft + marginLeft
+    readonly property real actualTop: availTop + marginTop
+    readonly property real sw: Math.max(0, surfRight - actualLeft)
+    readonly property real sh: Math.max(0, surfBottom - actualTop)
+    readonly property real ox: wx - actualLeft
+    readonly property real oy: wy - actualTop
 
     readonly property bool shown: app.effectsVisible && scr !== null && ww > 4 && wh > 4 && sw > 8 && sh > 8
 
     PanelWindow {
         id: window
         screen: overlay.scr
-        visible: overlay.shown
+        visible: overlay.shown && overlay.app.effectReveal > 0.01
         color: "transparent"
         anchors { top: true; left: true }
-        margins { top: Math.round(overlay.surfTop); left: Math.round(overlay.surfLeft) }
+        margins { top: Math.round(overlay.marginTop); left: Math.round(overlay.marginLeft) }
         implicitWidth: Math.max(1, Math.round(overlay.sw))
         implicitHeight: Math.max(1, Math.round(overlay.sh))
         exclusiveZone: 0
@@ -43,6 +55,7 @@ Item {
 
         EffectCanvas {
             anchors.fill: parent
+            opacity: overlay.app.effectReveal
             effectId: overlay.app.effect
             effectDir: overlay.app.effectDir(overlay.app.effect)
             meta: overlay.app.findEffect(overlay.app.effect)
