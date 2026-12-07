@@ -1,8 +1,0 @@
-{
-  "id": "fire",
-  "name": "火焰",
-  "nameEn": "Fire",
-  "description": "沿窗口边缘向上舔舐的火焰，按键与低频会助燃。",
-  "accent": "#ff7a18",
-  "builtin": true
-}

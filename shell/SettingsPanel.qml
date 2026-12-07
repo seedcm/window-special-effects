@@ -40,10 +40,6 @@ PanelWindow {
                 if (event.key === Qt.Key_Escape) {
                     panel.app.settingsOpen = false
                     event.accepted = true
-                } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_3
-                           && panel.catalog && panel.catalog.effects.length >= event.key - Qt.Key_0) {
-                    panel.app.setValue("effect", panel.catalog.effects[event.key - Qt.Key_1].id)
-                    event.accepted = true
                 } else if (event.key === Qt.Key_PageDown) {
                     flick.contentY = Math.min(flick.contentHeight - flick.height, flick.contentY + flick.height * 0.82)
                     event.accepted = true
@@ -629,7 +625,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
                         Text {
-                            text: "SUPER + ALT + W 开关    E 切换    1 / 2 / 3 直选    D 设置"
+                            text: "SUPER + ALT + W 开关    D 设置    0 关闭"
                             color: panel.theme.muted
                             font.family: panel.theme.fontFamily
                             font.pixelSize: 9

@@ -3,23 +3,22 @@
 **为当前获得焦点的窗口画一圈会呼吸的光。**  
 Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · 纯 GPU 着色器 · 没有粒子进程
 
-![火焰效果](docs/screenshots/fire.jpg)
+![明亮效果](docs/screenshots/glow.jpg)
 
 窗口特效只跟随**焦点窗口**，不铺满全屏：一层贴合窗口的小型 Wayland layer 表面，加上一段随时可替换的 GLSL 着色器。切换窗口时它跟着走，效果关闭、没有焦点窗口或打开设置面板时会完全停下。
 
-## 三种内置效果
+## 内置效果
 
-| 火焰 Fire | 波纹 Ripple | 明亮 Glow |
-| --- | --- | --- |
-| 沿窗沿向上舔舐的火焰，按键和低频会助燃。 | 从窗沿扩散的水波，声音越大波纹越密。 | 沿边框流动的冷光扫过，安静但有存在感。 |
-| ![火焰](docs/screenshots/fire.jpg) | ![波纹](docs/screenshots/ripple.jpg) | ![明亮](docs/screenshots/glow.jpg) |
+**明亮 / Glow**：沿边框流动的冷光扫过，安静但有存在感。
+
+![明亮](docs/screenshots/glow.jpg)
 
 ## 特性
 
 - **只作用于焦点窗口**：Hyprland Lua 桥把焦点窗口的几何写入运行时状态，Quickshell 用一层小表面贴住它。
 - **切换不滑框**：焦点切换时旧框立即隐藏，新窗口稳定后再淡入，看起来像窗口自己点亮；顶栏/侧栏的 reserved 预留区也会从坐标里扣掉，不会整体偏移。
 - **特效是 GPU 着色器**：没有逐帧 CPU 粒子，没有截图回读；窗口内部提前 return，只画边框和光晕。
-- **三种默认效果**：火焰、波纹、明亮；支持导入自己的 GLSL 效果。
+- **内置效果**：明亮；支持导入自己的 GLSL 效果。
 - **位置**：四边、仅顶部/底部/左侧/右侧、上下、左右。
 - **四项核心参数**：亮度、清晰度、密集度、透明度；另有边框宽度、光晕范围、速度、帧率、圆角。
 - **响应输入**：按键脉冲、麦克风、系统音频（默认输出监听）；低频/中频/高频分别驱动参数。
@@ -55,7 +54,7 @@ Gitee 镜像：
 1. 编译 build/wse-audio（音频电平助手）；
 2. 把运行文件装到 ~/.local/lib/window-effects；
 3. 把命令行工具装到 ~/.local/bin/window-effects；
-4. 在 ~/.config/window-effects 里生成默认配置，并安装三个内置特效（不覆盖已有自定义特效）；
+4. 在 ~/.config/window-effects 里生成默认配置，并安装内置特效（不覆盖已有自定义特效）；
 5. 把 Quickshell 配置链接到 ~/.config/quickshell/window-effects；
 6. 安装并启动 systemd 用户服务 window-effects.service；
 7. 安装 Hyprland Lua 桥，并追加 Super+Alt 快捷键（先备份原文件）。
@@ -86,7 +85,6 @@ Gitee 镜像：
 | --- | --- |
 | Super + Alt + W | 开关窗口特效 |
 | Super + Alt + E | 切换到下一种效果 |
-| Super + Alt + 1 / 2 / 3 | 直接选择火焰 / 波纹 / 明亮 |
 | Super + Alt + 0 | 关闭特效 |
 | Super + Alt + D | 打开设置面板 |
 
@@ -96,7 +94,7 @@ Gitee 镜像：
 
     window-effects toggle           # 开关
     window-effects on / off         # 明确开关
-    window-effects effect fire      # 选择特效，也支持 next / prev
+    window-effects effect glow      # 选择特效
     window-effects settings         # 打开设置面板
     window-effects status           # 查看状态
     window-effects set brightness 1.2
@@ -157,8 +155,8 @@ effect.qml 需要声明宿主会写入的属性：time、windowPos、windowSize�
 | 状态 | CPU（单核百分比） | 说明 |
 | --- | --- | --- |
 | 特效关闭 | 0.0% | 帧定时器完全停止 |
-| 火焰 30 fps | ~2.8% | 0.9 MP 小表面，内部提前 return |
-| 火焰 60 fps | ~4.2% | 默认 |
+| 特效 30 fps | ~2.8% | 0.9 MP 小表面，内部提前 return |
+| 特效 60 fps | ~4.2% | 默认 |
 | 音频助手（播放监听） | ~0.2% | 只在开启系统音频/麦克风时存在 |
 
 Quickshell 实例常驻内存约 180 MB（含 QML 运行时；这是独立 Quickshell 进程的基数，不是特效本身）。如果更在意内存，可以把特效合并进 Omarchy shell 插件，见建议清单。

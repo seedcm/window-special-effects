@@ -110,8 +110,8 @@ Qt 6 的 ShaderEffect 只接受 qsb；GLSL 源码不是运行时加载的。构�
 | 场景 | 单核 CPU | 备注 |
 | --- | --- | --- |
 | 特效关闭 | 0.0% | 定时器停止 |
-| 火焰 30 fps | 约 2.8% | 0.9 MP 表面 |
-| 火焰 60 fps | 约 4.2% | 默认 |
+| 特效 30 fps | 约 2.8% | 0.9 MP 表面 |
+| 特效 60 fps | 约 4.2% | 默认 |
 | wse-audio 播放监听 | 约 0.2% | 稳定态，约 5 MB RSS |
 
 Quickshell 实例 RSS 约 180 MB。这个数字主要是 Quickshell/QML 运行时和设置面板的 QML 对象，不是着色器像素；如果合并进 Omarchy shell 插件，可以省掉整个独立进程的基数，见 docs/IDEAS.md。

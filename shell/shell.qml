@@ -18,7 +18,7 @@ ShellRoot {
         || (home + "/.local/lib/window-effects")) + "/wse-audio"
 
     property bool effectsEnabled: true
-    property string effect: "fire"
+    property string effect: "glow"
     property string position: "border"
     property real brightness: 1.0
     property real clarity: 0.65

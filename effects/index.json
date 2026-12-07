@@ -2,24 +2,6 @@
   "version": 1,
   "effects": [
     {
-      "id": "fire",
-      "name": "火焰",
-      "nameEn": "Fire",
-      "description": "沿窗口边缘向上舔舐的火焰，按键与低频会助燃。",
-      "accent": "#ff7a18",
-      "dir": "fire",
-      "builtin": true
-    },
-    {
-      "id": "ripple",
-      "name": "波纹",
-      "nameEn": "Ripple",
-      "description": "从窗沿扩散的水波，声音越大波纹越密。",
-      "accent": "#55c8ff",
-      "dir": "ripple",
-      "builtin": true
-    },
-    {
       "id": "glow",
       "name": "明亮",
       "nameEn": "Glow",

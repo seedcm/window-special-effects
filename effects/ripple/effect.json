@@ -1,8 +1,0 @@
-{
-  "id": "ripple",
-  "name": "波纹",
-  "nameEn": "Ripple",
-  "description": "从窗沿扩散的水波，声音越大波纹越密。",
-  "accent": "#55c8ff",
-  "builtin": true
-}

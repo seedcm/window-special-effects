@@ -46,7 +46,7 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
 | thickness | real | 边框宽度 |
 | brightness | real | 亮度 |
 | clarity | real | 清晰度，越高细节越锐利 |
-| density | real | 密集度，控制噪声/波纹频率 |
+| density | real | 密集度，控制图案频率 |
 | effectOpacity | real | 透明度，0 到 1 |
 | level | real | 按键/音频合成后的总响应，0 到 1 |
 | bass / mid / treble | real | 音频低频/中频/高频，0 到 1 |

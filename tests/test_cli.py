@@ -12,7 +12,7 @@ TMP = tempfile.TemporaryDirectory(prefix="wse-test-")
 CONFIG = Path(TMP.name) / "config"
 APP = Path(TMP.name) / "app"
 (CONFIG / "effects").mkdir(parents=True, exist_ok=True)
-for eid in ("fire", "ripple", "glow"):
+for eid in ("glow",):
     (CONFIG / "effects" / eid).mkdir(parents=True, exist_ok=True)
     (CONFIG / "effects" / eid / "effect.qml").write_text("import QtQuick\nItem {}\n")
     (CONFIG / "effects" / eid / "effect.json").write_text(
@@ -53,20 +53,20 @@ class ConfigTest(unittest.TestCase):
 
     def test_save_and_load(self):
         cfg = wse.load_config()
-        cfg["effect"] = "fire"
+        cfg["effect"] = "glow"
         wse.save_config(cfg)
         loaded = wse.load_config()
-        self.assertEqual(loaded["effect"], "fire")
+        self.assertEqual(loaded["effect"], "glow")
         self.assertEqual(loaded["version"], 1)
 
     def test_rescan_makes_catalog(self):
         catalog = wse.rescan()
         ids = [e["id"] for e in catalog["effects"]]
-        self.assertIn("fire", ids)
+        self.assertIn("glow", ids)
         self.assertTrue(wse.CATALOG_PATH.exists())
 
     def test_effect_ids(self):
-        self.assertIn("ripple", wse.effect_ids())
+        self.assertIn("glow", wse.effect_ids())
 
     def test_unknown_setting(self):
         with self.assertRaises(ValueError):
@@ -75,7 +75,7 @@ class ConfigTest(unittest.TestCase):
 
 class AssetTest(unittest.TestCase):
     def test_builtin_effect_files(self):
-        for eid in ("fire", "ripple", "glow"):
+        for eid in ("glow",):
             folder = ROOT / "effects" / eid
             self.assertTrue((folder / "effect.qml").is_file())
             self.assertTrue((folder / "shader.frag").is_file())
@@ -84,7 +84,7 @@ class AssetTest(unittest.TestCase):
             self.assertGreater(qsb.stat().st_size, 500)
 
     def test_shader_contract(self):
-        for eid in ("fire", "ripple", "glow"):
+        for eid in ("glow",):
             text = (ROOT / "effects" / eid / "shader.frag").read_text()
             for token in ("#version 310 es", "qt_Matrix", "qt_Opacity",
                           "layout(std140", "fragColor", "uWinPos", "uWinSize"):

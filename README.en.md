@@ -3,16 +3,15 @@
 **A breathing light around the window you are actually using.**  
 Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU fragment shaders · no particle process
 
-![Fire effect](docs/screenshots/fire.jpg)
+![Glow effect](docs/screenshots/glow.jpg)
 
 Only the focused window gets an effect. The overlay is one small Wayland layer surface that hugs the window, not a full-screen quad. It follows focus, and stops completely when effects are off, no window is focused, or the settings panel is open.
 
 ## Effects
 
-| Fire | Ripple | Glow |
-| --- | --- | --- |
-| Flames licking up from the window edge; key presses and bass feed them. | Water rings spreading from the frame; louder audio makes them denser. | A cool highlight travelling around the border; quiet but present. |
-| ![Fire](docs/screenshots/fire.jpg) | ![Ripple](docs/screenshots/ripple.jpg) | ![Glow](docs/screenshots/glow.jpg) |
+**Glow**: a cool highlight travelling around the border; quiet but present.
+
+![Glow](docs/screenshots/glow.jpg)
 
 ## Features
 
@@ -65,7 +64,6 @@ Check it:
 | --- | --- |
 | Super + Alt + W | toggle effects |
 | Super + Alt + E | next effect |
-| Super + Alt + 1 / 2 / 3 | fire / ripple / glow |
 | Super + Alt + 0 | off |
 | Super + Alt + D | settings |
 
@@ -73,7 +71,7 @@ Check it:
 
     window-effects toggle
     window-effects on / off
-    window-effects effect fire|ripple|glow|next|prev
+    window-effects effect glow
     window-effects settings
     window-effects status
     window-effects set brightness 1.2

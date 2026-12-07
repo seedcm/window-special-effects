@@ -1,7 +1,7 @@
 {
   "version": 1,
   "enabled": true,
-  "effect": "fire",
+  "effect": "glow",
   "position": "border",
   "brightness": 1,
   "clarity": 0.65,

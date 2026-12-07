@@ -18,8 +18,6 @@ Rectangle {
         : theme.border
 
     function glyphFor(id) {
-        if (id === "fire") return "✹"
-        if (id === "ripple") return "≈"
         if (id === "glow") return "✦"
         return "◆"
     }

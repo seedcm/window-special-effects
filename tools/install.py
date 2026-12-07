@@ -295,7 +295,7 @@ def main() -> int:
     print("\nInstalled.")
     print("  window-effects status")
     print("  window-effects settings")
-    print("  SUPER + ALT + W / E / D, SUPER + ALT + 1/2/3, SUPER + ALT + 0")
+    print("  SUPER + ALT + W / D, SUPER + ALT + 0")
     print("  effects: " + str(CONFIG_DIR / "effects"))
     return 0
 
