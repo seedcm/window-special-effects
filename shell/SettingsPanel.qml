@@ -388,14 +388,6 @@ PanelWindow {
                                             sourceValue: panel.app.fps
                                             onMoved: function(v) { panel.app.setValue("fps", v) }
                                         }
-                                        WseSlider {
-                                            width: (parent.width - 18) / 2
-                                            theme: panel.theme
-                                            label: "圆角（-1 跟随系统）"
-                                            from: -1; to: 32; step: 1; decimals: 0
-                                            sourceValue: panel.app.radius
-                                            onMoved: function(v) { panel.app.setValue("radius", v) }
-                                        }
                                     }
                                     WseToggle {
                                         width: parent.width
@@ -405,126 +397,13 @@ PanelWindow {
                                         checked: panel.app.fullscreen
                                         onToggled: function(value) { panel.app.setValue("fullscreen", value) }
                                     }
-                                }
-
-                                WseSection {
-                                    width: contentColumn.width
-                                    theme: panel.theme
-                                    title: "响应 / RESPONSE"
-                                    hint: "按键、麦克风和系统音频会改变特效的亮度与密度。"
                                     WseToggle {
                                         width: parent.width
                                         theme: panel.theme
-                                        label: "按键脉冲"
-                                        hint: "每次按键让特效轻轻一亮；零额外进程。"
-                                        checked: panel.app.keyboard
-                                        onToggled: function(value) { panel.app.setValue("keyboard", value) }
-                                    }
-                                    WseToggle {
-                                        width: parent.width
-                                        theme: panel.theme
-                                        label: "麦克风"
-                                        hint: "默认关闭；开启后持续读取麦克风音量。"
-                                        checked: panel.app.mic
-                                        onToggled: function(value) { panel.app.setValue("mic", value) }
-                                    }
-                                    WseToggle {
-                                        width: parent.width
-                                        theme: panel.theme
-                                        label: "系统音频"
-                                        hint: "监听默认输出（音乐、视频、游戏），不采集麦克风。"
-                                        checked: panel.app.playback
-                                        onToggled: function(value) { panel.app.setValue("playback", value) }
-                                    }
-
-                                    Row {
-                                        width: parent.width
-                                        spacing: 18
-                                        WseMeter {
-                                            width: (parent.width - 36) / 3
-                                            theme: panel.theme
-                                            label: "按键"
-                                            value: panel.app.reactiveState.keyLevel
-                                            tint: "#ffd479"
-                                        }
-                                        WseMeter {
-                                            width: (parent.width - 36) / 3
-                                            theme: panel.theme
-                                            label: "麦克风"
-                                            value: panel.app.reactiveState.micLevel
-                                            tint: "#8be7ff"
-                                        }
-                                        WseMeter {
-                                            width: (parent.width - 36) / 3
-                                            theme: panel.theme
-                                            label: "系统音频"
-                                            value: panel.app.reactiveState.playLevel
-                                            tint: "#b69bff"
-                                        }
-                                    }
-                                    Row {
-                                        width: parent.width
-                                        spacing: 18
-                                        WseMeter {
-                                            width: (parent.width - 36) / 3
-                                            theme: panel.theme
-                                            label: "低频"
-                                            value: panel.app.reactiveState.bass
-                                            tint: "#ff9c6b"
-                                        }
-                                        WseMeter {
-                                            width: (parent.width - 36) / 3
-                                            theme: panel.theme
-                                            label: "中频"
-                                            value: panel.app.reactiveState.mid
-                                            tint: "#8be7ff"
-                                        }
-                                        WseMeter {
-                                            width: (parent.width - 36) / 3
-                                            theme: panel.theme
-                                            label: "高频"
-                                            value: panel.app.reactiveState.treble
-                                            tint: "#d8b6ff"
-                                        }
-                                    }
-                                    Grid {
-                                        width: parent.width
-                                        columns: 2
-                                        columnSpacing: 18
-                                        rowSpacing: 2
-                                        WseSlider {
-                                            width: (parent.width - 18) / 2
-                                            theme: panel.theme
-                                            label: "按键增益"
-                                            from: 0; to: 2; step: 0.01
-                                            sourceValue: panel.app.keyGain
-                                            onMoved: function(v) { panel.app.setValue("keyGain", v) }
-                                        }
-                                        WseSlider {
-                                            width: (parent.width - 18) / 2
-                                            theme: panel.theme
-                                            label: "音频增益"
-                                            from: 0; to: 3; step: 0.01
-                                            sourceValue: panel.app.audioGain
-                                            onMoved: function(v) { panel.app.setValue("audioGain", v) }
-                                        }
-                                        WseSlider {
-                                            width: (parent.width - 18) / 2
-                                            theme: panel.theme
-                                            label: "平滑（越大越慢）"
-                                            from: 0; to: 0.95; step: 0.01
-                                            sourceValue: panel.app.smoothing
-                                            onMoved: function(v) { panel.app.setValue("smoothing", v) }
-                                        }
-                                    }
-                                    Text {
-                                        visible: panel.app.reactiveState.audioError.length > 0
-                                        text: panel.app.reactiveState.audioError
-                                        color: panel.theme.danger
-                                        font.family: panel.theme.fontFamily
-                                        font.pixelSize: 10
-                                        width: parent.width
-                                        wrapMode: Text.WordWrap
+                                        label: "空闲暂停动画"
+                                        hint: "静止约 2 秒后停帧；切换焦点或修改设置时恢复。"
+                                        checked: panel.app.idlePause
+                                        onToggled: function(value) { panel.app.setValue("idlePause", value) }
                                     }
                                 }
 
@@ -568,12 +447,11 @@ PanelWindow {
                                             effectId: panel.app.effect
                                             effectDir: panel.app.effectDir(panel.app.effect)
                                             meta: panel.app.findEffect(panel.app.effect)
-                                            reactive: panel.app.reactiveState
                                             time: panel.app.clock
                                             speed: panel.app.speed
                                             winPos: Qt.vector2d(42, 50)
                                             winSize: Qt.vector2d(parent.width - 84, 82)
-                                            radius: 8
+                                            radius: Number(panel.app.winState.rounding) || 6
                                             thickness: panel.app.thickness
                                             brightness: panel.app.brightness
                                             clarity: panel.app.clarity

@@ -13,9 +13,6 @@ ShellRoot {
     readonly property string configPath: configDir + "/config.json"
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     readonly property string statePath: runtimeDir + "/window-effects-state.json"
-    readonly property string keyPath: runtimeDir + "/window-effects-key.tick"
-    readonly property string helperPath: (Quickshell.env("WINDOW_EFFECTS_HOME")
-        || (home + "/.local/lib/window-effects")) + "/wse-audio"
 
     property bool effectsEnabled: true
     property string effect: "glow"
@@ -27,15 +24,9 @@ ShellRoot {
     property real thickness: 3.0
     property real speed: 1.0
     property int padding: 40
-    property int radius: -1
-    property int fps: 60
+    property int fps: 30
     property bool fullscreen: false
-    property bool keyboard: true
-    property real keyGain: 0.8
-    property bool mic: false
-    property bool playback: false
-    property real audioGain: 1.0
-    property real smoothing: 0.7
+    property bool idlePause: true
 
     property var winState: ({ active: false })
     property bool settingsOpen: false
@@ -46,6 +37,7 @@ ShellRoot {
     property bool stateLoaded: false
     property var monitorReserved: ({})
     property real effectReveal: 0
+    property bool recentlyActive: true
 
     readonly property var catalogEffect: catalog.find(effect)
     readonly property bool effectsVisible: effectsEnabled && winState.active === true && !settingsOpen
@@ -87,7 +79,10 @@ ShellRoot {
         effectReload++
     }
 
-    readonly property var reactiveState: reactive
+    function markActive() {
+        recentlyActive = true
+        activityTimer.restart()
+    }
 
     function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
@@ -105,15 +100,10 @@ ShellRoot {
         else if (key === "thickness") thickness = clamp(Number(value), 1, 20)
         else if (key === "speed") speed = clamp(Number(value), 0.1, 4)
         else if (key === "padding") padding = Math.round(clamp(Number(value), 0, 96))
-        else if (key === "radius") radius = Math.round(clamp(Number(value), -1, 48))
         else if (key === "fps") fps = Math.round(clamp(Number(value), 24, 144))
         else if (key === "fullscreen") fullscreen = !!value
-        else if (key === "keyboard") keyboard = !!value
-        else if (key === "keyGain") keyGain = clamp(Number(value), 0, 2)
-        else if (key === "mic") mic = !!value
-        else if (key === "playback") playback = !!value
-        else if (key === "audioGain") audioGain = clamp(Number(value), 0, 3)
-        else if (key === "smoothing") smoothing = clamp(Number(value), 0, 0.98)
+        else if (key === "idlePause") idlePause = !!value
+        markActive()
         scheduleSave()
     }
 
@@ -122,9 +112,7 @@ ShellRoot {
             version: 1, enabled: effectsEnabled, effect: effect, position: position,
             brightness: brightness, clarity: clarity, density: density,
             opacity: effectOpacity, thickness: thickness, speed: speed,
-            padding: padding, radius: radius, fps: fps, fullscreen: fullscreen,
-            keyboard: keyboard, keyGain: keyGain, mic: mic, playback: playback,
-            audioGain: audioGain, smoothing: smoothing
+            padding: padding, fps: fps, fullscreen: fullscreen, idlePause: idlePause
         }
     }
 
@@ -142,15 +130,9 @@ ShellRoot {
         if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
         if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
         if (d.padding !== undefined) padding = Math.round(clamp(Number(d.padding), 0, 96))
-        if (d.radius !== undefined) radius = Math.round(clamp(Number(d.radius), -1, 48))
         if (d.fps !== undefined) fps = Math.round(clamp(Number(d.fps), 24, 144))
         if (d.fullscreen !== undefined) fullscreen = !!d.fullscreen
-        if (d.keyboard !== undefined) keyboard = !!d.keyboard
-        if (d.keyGain !== undefined) keyGain = clamp(Number(d.keyGain), 0, 2)
-        if (d.mic !== undefined) mic = !!d.mic
-        if (d.playback !== undefined) playback = !!d.playback
-        if (d.audioGain !== undefined) audioGain = clamp(Number(d.audioGain), 0, 3)
-        if (d.smoothing !== undefined) smoothing = clamp(Number(d.smoothing), 0, 0.98)
+        if (d.idlePause !== undefined) idlePause = !!d.idlePause
         configLoaded = true
     }
 
@@ -182,6 +164,7 @@ ShellRoot {
             effectReveal = 0
             revealAnim.stop()
             revealTimer.restart()
+            markActive()
         }
 
         winState = next
@@ -259,31 +242,23 @@ ShellRoot {
     function snapshot() {
         return {
             active: winState.active, enabled: effectsEnabled, effect: effect, position: position,
-            settingsOpen: settingsOpen, reveal: effectReveal, window: winState,
-            levels: { level: reactive.level, key: reactive.keyLevel, mic: reactive.micLevel,
-                      play: reactive.playLevel, bass: reactive.bass, mid: reactive.mid, treble: reactive.treble },
-            audioReady: reactive.audioReady
+            settingsOpen: settingsOpen, reveal: effectReveal, idlePause: idlePause,
+            recentlyActive: recentlyActive, frameRunning: frameTimer.running, window: winState
         }
     }
 
     Theme { id: theme }
     EffectCatalog { id: catalog; effectsDir: root.effectsDir; selectedId: root.effect }
-    Reactive {
-        id: reactive
-        keyboardOn: root.keyboard
-        micOn: root.mic
-        playbackOn: root.playback
-        keyGain: root.keyGain
-        audioGain: root.audioGain
-        smoothing: root.smoothing
-        helperPath: root.helperPath
-    }
-
     EffectOverlay { app: root }
 
+    onIdlePauseChanged: markActive()
+
     onEffectsVisibleChanged: {
-        if (effectsVisible && winState.active && winState.w > 4 && winState.h > 4 && effectReveal < 0.01)
-            revealTimer.restart()
+        if (effectsVisible) {
+            markActive()
+            if (winState.active && winState.w > 4 && winState.h > 4 && effectReveal < 0.01)
+                revealTimer.restart()
+        }
     }
 
     SettingsPanel { app: root; theme: theme; catalog: catalog }
@@ -292,12 +267,22 @@ ShellRoot {
         id: frameTimer
         interval: 1000 / Math.max(24, root.fps)
         repeat: true
-        running: root.effectsVisible || root.settingsOpen
+        running: root.settingsOpen
+            || (root.effectsVisible
+                && (!root.idlePause || root.recentlyActive || revealAnim.running))
         onTriggered: {
-            var dt = interval / 1000
-            root.clock += dt
-            reactive.tick(dt)
+            if (root.effectsVisible && root.effectReveal < 0.999
+                && !revealAnim.running && !revealTimer.running)
+                revealTimer.restart()
+            root.clock += interval / 1000
         }
+    }
+
+    Timer {
+        id: activityTimer
+        interval: 2200
+        repeat: false
+        onTriggered: root.recentlyActive = false
     }
 
     Timer {
@@ -336,13 +321,6 @@ ShellRoot {
         onFileChanged: reload()
         onLoaded: root.applyState(text())
         onLoadFailed: root.probeActive()
-    }
-
-    FileView {
-        id: keyFile
-        path: root.keyPath
-        watchChanges: true
-        onFileChanged: { reactive.keyPulse(); reload() }
     }
 
     Process {
@@ -396,15 +374,29 @@ ShellRoot {
 
     Connections {
         target: Hyprland
+        function normalizeAddress(value) {
+            var address = String(value || "").split(",")[0].trim()
+            if (address.length > 0 && address.indexOf("0x") !== 0) address = "0x" + address
+            return address
+        }
+
         function onRawEvent(event) {
-            var focusEvents = ["activewindow", "activewindowv2", "workspace", "focusedmon"]
+            // activewindow also fires when only the title changes (terminals
+            // with a spinner). Treating it as focus caused a hide/recreate
+            // every second; only activewindowv2's address is a real change.
+            var focusEvents = ["workspace", "focusedmon"]
             if (focusEvents.indexOf(event.name) >= 0) {
-                // Hide before the state file arrives, so the old frame never
-                // appears to slide over the newly focused window.
                 root.effectReveal = 0
                 revealAnim.stop()
+            } else if (event.name === "activewindowv2") {
+                var nextAddress = normalizeAddress(event.data)
+                if (nextAddress.length > 0
+                    && nextAddress !== normalizeAddress(root.winState.address)) {
+                    root.effectReveal = 0
+                    revealAnim.stop()
+                }
             }
-            var names = ["activewindow", "activewindowv2", "openwindow", "closewindow",
+            var names = ["activewindowv2", "openwindow", "closewindow",
                          "movewindow", "fullscreen", "workspace", "focusedmon"]
             if (names.indexOf(event.name) >= 0 && Date.now() - root.lastStateAt > 1400)
                 root.probeActive()
@@ -457,11 +449,10 @@ ShellRoot {
         function set(key: string, value: string): string {
             var k = String(key)
             var b = value === true || value === "true" || value === "on" || value === "1"
-            if (k === "enabled" || k === "fullscreen" || k === "keyboard" || k === "mic" || k === "playback")
+            if (k === "enabled" || k === "fullscreen" || k === "idlePause")
                 root.setValue(k, b)
             else if (k === "brightness" || k === "clarity" || k === "density" || k === "opacity"
-                     || k === "thickness" || k === "speed" || k === "padding" || k === "radius"
-                     || k === "fps" || k === "keyGain" || k === "audioGain" || k === "smoothing")
+                     || k === "thickness" || k === "speed" || k === "padding" || k === "fps")
                 root.setValue(k, Number(value))
             else
                 root.setValue(k, String(value))

@@ -1,11 +1,10 @@
 -- window-special-effects · Hyprland Lua bridge (Omarchy / Hyprland 0.57+)
 -- Writes the focused window's geometry to $XDG_RUNTIME_DIR for the Quickshell
--- overlay, and a tiny counter that lets the overlay pulse on key presses.
+-- overlay.
 -- Loaded by ~/.config/hypr/hyprland.lua via require("hypr.window-effects").
 
 local runtime = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
 local state_path = runtime .. "/window-effects-state.json"
-local key_path = runtime .. "/window-effects-key.tick"
 
 local function esc(value)
   local s = tostring(value or "")
@@ -67,25 +66,6 @@ local function write_state(w)
   f:close()
 end
 
--- Key pulse: one fixed-width counter in tmpfs.  The app watches the file with
--- inotify; no IPC connection or per-key process is needed.
-local key_file = nil
-local key_counter = 0
-local function key_tick()
-  if not key_file then key_file = io.open(key_path, "w") end
-  if key_file then
-    key_counter = key_counter + 1
-    key_file:seek("set", 0)
-    key_file:write(string.format("%012d", key_counter))
-    key_file:flush()
-  end
-end
-
-local function refresh_active()
-  local w = hl.get_active_window()
-  if w and w.at and w.size then write_state(w) end
-end
-
 hl.on("window.active", function(w)
   write_state(w)
   -- A freshly mapped window can arrive before its geometry exists.
@@ -110,7 +90,6 @@ hl.on("window.class", active_or_refresh)
 hl.on("workspace.active", refresh)
 hl.on("monitor.focused", refresh)
 hl.on("monitor.layout_changed", refresh)
-hl.on("input.keyboard.key", key_tick)
 
 write_state(hl.get_active_window())
 hl.timer(refresh, { timeout = 400, type = "oneshot" })

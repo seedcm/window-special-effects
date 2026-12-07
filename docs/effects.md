@@ -1,6 +1,6 @@
 # 写自己的窗口特效
 
-一个特效就是一个目录：一段 QML 负责声明参数，一段 GLSL 负责画。宿主（Quickshell）把焦点窗口的几何和响应值写进 QML 属性，再映射到着色器 uniform。
+一个特效就是一个目录：一段 QML 负责声明参数，一段 GLSL 负责画。宿主（Quickshell）把焦点窗口的几何写进 QML 属性，再映射到着色器 uniform。
 
 ## 目录结构
 
@@ -42,14 +42,12 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
 | time | real | 秒；已经乘过设置里的“速度” |
 | windowPos | vector2d | 窗口左上角在表面内的坐标（逻辑像素） |
 | windowSize | vector2d | 窗口宽高（逻辑像素） |
-| radius | real | 圆角，默认跟随 Hyprland |
+| radius | real | 系统圆角；由宿主从 Hyprland 传入，不是用户设置 |
 | thickness | real | 边框宽度 |
 | brightness | real | 亮度 |
 | clarity | real | 清晰度，越高细节越锐利 |
 | density | real | 密集度，控制图案频率 |
 | effectOpacity | real | 透明度，0 到 1 |
-| level | real | 按键/音频合成后的总响应，0 到 1 |
-| bass / mid / treble | real | 音频低频/中频/高频，0 到 1 |
 | edges | vector4d | 显示边：x=上，y=右，z=下，w=左；1 表示显示 |
 | accent | color | 特效强调色，默认来自 effect.json |
 | padding | real | 光晕范围（表面在窗口外扩的像素） |
@@ -72,10 +70,6 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
         property real clarity: 0.6
         property real density: 1
         property real effectOpacity: 0.9
-        property real level: 0
-        property real bass: 0
-        property real mid: 0
-        property real treble: 0
         property vector4d edges: Qt.vector4d(1, 1, 1, 1)
         property color accent: "#ffffff"
         property real padding: 40
@@ -96,10 +90,6 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
             property real uDensity: root.density
             property real uOpacity: root.effectOpacity
             property real uTime: root.time
-            property real uLevel: root.level
-            property real uBass: root.bass
-            property real uMid: root.mid
-            property real uTreble: root.treble
             property vector4d uEdges: root.edges
             property color uAccent: root.accent
             property real uPad: root.padding
@@ -130,10 +120,6 @@ Qt 6 的 ShaderEffect 只接受 qsb 编译后的文件。varying 写法已经过
       float uDensity;
       float uOpacity;
       float uTime;
-      float uLevel;
-      float uBass;
-      float uMid;
-      float uTreble;
       vec4 uEdges;
       vec4 uAccent;
       float uPad;
@@ -188,11 +174,6 @@ uniform 的含义和 QML 属性一一对应；uSize 是表面尺寸，不是窗�
                      max(uEdges.w * mL, uEdges.y * mR));
     if (uEdges.x + uEdges.y + uEdges.z + uEdges.w > 3.5) mask = 1.0;
 
-响应输入时，最直观的映射：
-
-    float boost = uLevel * 0.35 + uBass * 0.25;
-    float reach = uThickness * 2.0 + uPad * (0.25 + noiseValue * 0.75 + boost);
-
 ## 编译和重载
 
 修改 shader.frag 后：
@@ -237,7 +218,7 @@ qsb 找不到时：
 - 先算 d，再决定是否采样噪声；窗口中心 80% 的像素应该直接返回。
 - 光晕用 exp(-d/k) 或 smoothstep，不要做多次模糊。
 - 效果只依赖 uniform，不要在 QML 里逐帧创建对象或字符串。
-- 用 uLevel/uBass 增加动态，而不是增加更多层。
+- 用 uTime 和参数做动态，而不是增加更多层。
 - 如果只想画一条 2px 的线，thickness 调小、padding 调小，表面自然更小。
 
 ## 分享

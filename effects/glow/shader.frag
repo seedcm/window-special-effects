@@ -16,10 +16,6 @@ layout(std140, binding = 0) uniform buf {
   float uDensity;
   float uOpacity;
   float uTime;
-  float uLevel;
-  float uBass;
-  float uMid;
-  float uTreble;
   vec4 uEdges;
   vec4 uAccent;
   float uPad;
@@ -57,7 +53,9 @@ void main() {
   vec2 q = (p - c) / b;
   float ang = atan(q.y, q.x);
 
-  float lobes = 1.0 + uDensity * 2.0;
+  // Keep the angular frequency integral. A fractional lobe count makes the
+  // highlight jump at atan()'s +/-pi seam (the middle of the left edge).
+  float lobes = max(1.0, floor(1.0 + uDensity * 2.0 + 0.5));
   float sharp = 5.0 + uClarity * 10.0;
   float sweep = pow(0.5 + 0.5 * cos(ang * lobes - uTime * 1.70 + uSeed), sharp);
   float sweep2 = pow(0.5 + 0.5 * cos(ang * (lobes + 1.0) + uTime * 0.90 + 2.0), sharp * 1.4) * 0.55;
@@ -67,13 +65,18 @@ void main() {
   float halo = exp(-dist / max(8.0, uPad * 0.55)) * (0.18 + 0.82 * max(sweep, sweep2)) * smoothstep(-2.0, 0.0, d);
   float core = smoothstep(uThickness * 1.2, 0.0, abs(d)) * smoothstep(-2.0, 0.0, d);
 
+  // Fade near the layer surface edge. When a window is close to the screen
+  // edge the glow would otherwise be clipped by the surface with a hard cut.
+  float surfaceFade = smoothstep(0.0, 10.0,
+      min(min(p.x, uSize.x - p.x), min(p.y, uSize.y - p.y)));
   float a = (core * 0.55 + line * (0.62 + 0.55 * sweep)
-             + halo * (0.38 + 0.55 * max(sweep, sweep2))) * breathe * edgeMask(p);
+             + halo * (0.38 + 0.55 * max(sweep, sweep2)))
+             * breathe * edgeMask(p) * surfaceFade;
   a = clamp(a * uOpacity * qt_Opacity, 0.0, 1.0);
 
   vec3 col = mix(uAccent.rgb, vec3(1.0), 0.35 + 0.55 * sweep);
   col = mix(col, vec3(0.80, 0.94, 1.0), sweep2 * 0.40 + core * 0.35);
-  col *= 0.95 + uLevel * 0.35 + uBass * 0.25;
+  col *= 0.95;
   col *= uBrightness;
   fragColor = vec4(col * a, a);
 }

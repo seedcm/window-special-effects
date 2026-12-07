@@ -17,10 +17,6 @@ layout(std140, binding = 0) uniform buf {
   float uDensity;
   float uOpacity;
   float uTime;
-  float uLevel;
-  float uBass;
-  float uMid;
-  float uTreble;
   vec4 uEdges;
   vec4 uAccent;
   float uPad;

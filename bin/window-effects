@@ -39,15 +39,9 @@ DEFAULTS = {
     "thickness": 3.0,
     "speed": 1.0,
     "padding": 40,
-    "radius": -1,
-    "fps": 60,
+    "fps": 30,
     "fullscreen": False,
-    "keyboard": True,
-    "keyGain": 0.8,
-    "mic": False,
-    "playback": False,
-    "audioGain": 1.0,
-    "smoothing": 0.7,
+    "idlePause": True,
 }
 
 SETTABLE = {
@@ -61,15 +55,9 @@ SETTABLE = {
     "thickness": ("float", 1.0, 20.0),
     "speed": ("float", 0.1, 4.0),
     "padding": ("int", 0, 96),
-    "radius": ("int", -1, 48),
     "fps": ("int", 24, 144),
     "fullscreen": ("bool", None, None),
-    "keyboard": ("bool", None, None),
-    "keyGain": ("float", 0.0, 2.0),
-    "mic": ("bool", None, None),
-    "playback": ("bool", None, None),
-    "audioGain": ("float", 0.0, 3.0),
-    "smoothing": ("float", 0.0, 0.98),
+    "idlePause": ("bool", None, None),
 }
 
 
@@ -87,7 +75,6 @@ APP_DIR = env_path("WINDOW_EFFECTS_HOME", HOME / ".local" / "lib" / "window-effe
 QS_DIR = env_path("XDG_CONFIG_HOME", HOME / ".config") / "quickshell" / QS_CONFIG
 RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
 STATE_PATH = RUNTIME_DIR / "window-effects-state.json"
-KEY_PATH = RUNTIME_DIR / "window-effects-key.tick"
 TEMPLATE_DIR = env_path("WINDOW_EFFECTS_TEMPLATES", APP_DIR / "templates")
 
 
@@ -228,7 +215,9 @@ def start(wait: bool = True) -> bool:
             print(f"window-effects: systemctl start failed: {out}", file=sys.stderr)
     else:
         try:
-            subprocess.Popen(qs_cmd("-d"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            runner = APP_DIR / "run-window-effects"
+            cmd = [str(runner), "-c", "window-effects", "-d"] if runner.is_file() else qs_cmd("-d")
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              start_new_session=True)
         except Exception as exc:
             print(f"window-effects: cannot start qs: {exc}", file=sys.stderr)
@@ -433,7 +422,6 @@ def cmd_status(args) -> int:
     print(f"运行：{'是' if is_running else '否'}")
     print(f"特效：{'开' if cfg.get('enabled') else '关'}  {cfg.get('effect')}  {POSITIONS.get(cfg.get('position'), cfg.get('position'))}")
     print(f"亮度 {cfg.get('brightness')}  清晰度 {cfg.get('clarity')}  密集度 {cfg.get('density')}  透明度 {cfg.get('opacity')}")
-    print(f"按键 {bool(cfg.get('keyboard'))}  麦克风 {bool(cfg.get('mic'))}  系统音频 {bool(cfg.get('playback'))}")
     win = state.get("window", {}) if isinstance(state, dict) else {}
     if isinstance(state, dict) and state.get("active") and isinstance(win, dict):
         print(f"焦点：{win.get('class', '?')}  {win.get('w', 0)}×{win.get('h', 0)} @ {win.get('x', 0)},{win.get('y', 0)}")
@@ -550,7 +538,6 @@ def cmd_doctor(args) -> int:
     check("Quickshell config", (QS_DIR / "shell.qml").exists(), str(QS_DIR))
     check("config", CONFIG_PATH.exists(), str(CONFIG_PATH))
     check("effects catalog", CATALOG_PATH.exists(), str(CATALOG_PATH))
-    check("audio helper", (APP_DIR / "wse-audio").exists(), str(APP_DIR / "wse-audio"))
     runner = qsb_runner()
     check("qsb shader compiler", runner is not None, str(runner[0]) if runner else "install qt6-shadertools")
     check("Hyprland bridge", (HOME / ".config" / "hypr" / "window-effects.lua").exists(),

@@ -38,13 +38,12 @@ class ConfigTest(unittest.TestCase):
     def test_defaults_exist(self):
         for key in ("enabled", "effect", "position", "brightness", "clarity",
                     "density", "opacity", "thickness", "speed", "padding",
-                    "fps", "keyboard", "mic", "playback"):
+                    "fps", "idlePause"):
             self.assertIn(key, wse.DEFAULTS)
 
     def test_parse_values(self):
         self.assertEqual(wse.parse_value("brightness", "1.25"), 1.25)
         self.assertTrue(wse.parse_value("enabled", "on"))
-        self.assertFalse(wse.parse_value("playback", "off"))
         self.assertEqual(wse.parse_value("fps", "90"), 90)
         with self.assertRaises(ValueError):
             wse.parse_value("brightness", "99")
@@ -97,14 +96,6 @@ class AssetTest(unittest.TestCase):
                       "fragmentShader: \"shader.frag.qsb\""):
             self.assertIn(token, text)
 
-    def test_audio_helper(self):
-        helper = ROOT / "build" / "wse-audio"
-        if not helper.is_file():
-            self.skipTest("audio helper not built")
-        help_run = subprocess.run([str(helper), "--help"], capture_output=True, text=True)
-        self.assertEqual(help_run.returncode, 0)
-        empty = subprocess.run([str(helper)], capture_output=True, text=True)
-        self.assertEqual(empty.returncode, 2)
 
 
 if __name__ == "__main__":

@@ -59,12 +59,12 @@ Item {
             effectId: overlay.app.effect
             effectDir: overlay.app.effectDir(overlay.app.effect)
             meta: overlay.app.findEffect(overlay.app.effect)
-            reactive: overlay.app.reactiveState
             time: overlay.app.clock
             speed: overlay.app.speed
             winPos: Qt.vector2d(overlay.ox, overlay.oy)
             winSize: Qt.vector2d(overlay.ww, overlay.wh)
-            radius: overlay.app.radius >= 0 ? overlay.app.radius : (Number(overlay.st.rounding) || 8)
+            radius: overlay.st.rounding !== undefined && overlay.st.rounding !== null
+                ? Number(overlay.st.rounding) : 6
             thickness: overlay.app.thickness
             brightness: overlay.app.brightness
             clarity: overlay.app.clarity

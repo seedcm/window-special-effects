@@ -14,10 +14,6 @@ Item {
     property real clarity: 0.6
     property real density: 1
     property real effectOpacity: 1
-    property real level: 0
-    property real bass: 0
-    property real mid: 0
-    property real treble: 0
     property vector4d edges: Qt.vector4d(1, 1, 1, 1)
     property color accent: "#ffffff"
     property real padding: 40
@@ -38,10 +34,6 @@ Item {
         property real uDensity: root.density
         property real uOpacity: root.effectOpacity
         property real uTime: root.time
-        property real uLevel: root.level
-        property real uBass: root.bass
-        property real uMid: root.mid
-        property real uTreble: root.treble
         property vector4d uEdges: root.edges
         property color uAccent: root.accent
         property real uPad: root.padding

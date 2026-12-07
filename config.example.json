@@ -10,13 +10,7 @@
   "thickness": 3,
   "speed": 1,
   "padding": 40,
-  "radius": -1,
-  "fps": 60,
+  "fps": 30,
   "fullscreen": false,
-  "keyboard": true,
-  "keyGain": 0.8,
-  "mic": false,
-  "playback": false,
-  "audioGain": 1,
-  "smoothing": 0.7
+  "idlePause": true
 }

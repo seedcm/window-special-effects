@@ -87,18 +87,6 @@ def qsb_env(qsb: tuple[Path, Path] | None) -> dict:
     return env
 
 
-def build_audio(skip: bool) -> bool:
-    if skip:
-        say("skipped audio build (--no-build)")
-        return (ROOT / "build" / "wse-audio").is_file()
-    step("Building the audio level helper")
-    proc = run(["make", "audio"], cwd=ROOT)
-    if proc.returncode != 0:
-        print("  audio helper build failed; mic/playback response will be unavailable", file=sys.stderr)
-        return False
-    return True
-
-
 def install_qsb() -> tuple[Path, Path] | None:
     step("Checking the shader compiler")
     found = find_qsb()
@@ -157,14 +145,14 @@ def ensure_config(existing: bool) -> None:
         run([str(cli), "rescan"], env=env, capture_output=True)
 
 
-def install_app(compiled_audio: bool) -> None:
+def install_app() -> None:
     step("Installing the app into " + str(APP_DIR))
     APP_DIR.mkdir(parents=True, exist_ok=True)
     copy_tree(ROOT / "shell", APP_DIR / "shell")
     copy_tree(ROOT / "templates", APP_DIR / "templates")
-    if compiled_audio and (ROOT / "build" / "wse-audio").is_file():
-        shutil.copy2(ROOT / "build" / "wse-audio", APP_DIR / "wse-audio")
-        (APP_DIR / "wse-audio").chmod(0o755)
+    runner = APP_DIR / "run-window-effects"
+    shutil.copy2(ROOT / "tools" / "run-window-effects.sh", runner)
+    runner.chmod(0o755)
     BIN_DIR.mkdir(parents=True, exist_ok=True)
     cli_dest = BIN_DIR / "window-effects"
     if cli_dest.is_symlink() or cli_dest.exists():
@@ -172,7 +160,6 @@ def install_app(compiled_audio: bool) -> None:
     shutil.copy2(ROOT / "bin" / "window-effects", cli_dest)
     cli_dest.chmod(0o755)
     say(str(BIN_DIR / "window-effects"))
-    say(str(APP_DIR / "wse-audio"))
 
 
 def install_qs_config() -> None:
@@ -198,7 +185,8 @@ def install_service(with_service: bool, start_it: bool) -> None:
         return
     SYSTEMD_DIR.mkdir(parents=True, exist_ok=True)
     text = (ROOT / "systemd" / "window-effects.service").read_text()
-    text = text.replace("@QS@", qs).replace("@APP_DIR@", str(APP_DIR))
+    runner = str(APP_DIR / "run-window-effects")
+    text = text.replace("@RUNNER@", runner).replace("@QS@", qs).replace("@APP_DIR@", str(APP_DIR))
     if UNIT.exists() and UNIT.read_text() != text:
         backup(UNIT)
     UNIT.write_text(text)
@@ -211,7 +199,7 @@ def install_service(with_service: bool, start_it: bool) -> None:
     proc = run(["systemctl", "--user", "restart", "window-effects.service"], capture_output=True)
     if proc.returncode != 0:
         print("  service restart failed; starting qs directly", file=sys.stderr)
-        run(["qs", "-c", "window-effects", "-d"], capture_output=True)
+        run([str(APP_DIR / "run-window-effects"), "-c", "window-effects", "-d"], capture_output=True)
 
 
 def install_hypr(with_hypr: bool) -> None:
@@ -242,7 +230,6 @@ def main() -> int:
     ap.add_argument("--dev", action="store_true", help="symlink the Quickshell config and effects to this checkout")
     ap.add_argument("--no-hypr", action="store_true", help="do not touch ~/.config/hypr")
     ap.add_argument("--no-service", action="store_true", help="do not install/start the systemd user service")
-    ap.add_argument("--no-build", action="store_true", help="skip building the C audio helper")
     ap.add_argument("--no-start", action="store_true", help="do not start the app")
     ap.add_argument("--prefix", help="install prefix (default ~/.local)")
     args = ap.parse_args()
@@ -262,7 +249,6 @@ def main() -> int:
     if not shutil.which("hyprctl"):
         print("warning: hyprctl not found; the overlay will only track the initial window", file=sys.stderr)
 
-    compiled_audio = build_audio(args.no_build)
     qsb = install_qsb()
 
     step("Compiling effect shaders")
@@ -276,14 +262,14 @@ def main() -> int:
     else:
         say("using checked-in .qsb files")
 
-    install_app(compiled_audio)
+    install_app()
     ensure_config(False)
     install_qs_config()
     install_service(not args.no_service, not args.no_start)
     install_hypr(not args.no_hypr)
 
     if args.no_service and not args.no_start and not wait_for_ipc(1.0):
-        run(["qs", "-c", "window-effects", "-d"], capture_output=True)
+        run([str(APP_DIR / "run-window-effects"), "-c", "window-effects", "-d"], capture_output=True)
 
     if not args.no_start:
         step("Waiting for the running overlay")

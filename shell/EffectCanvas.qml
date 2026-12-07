@@ -7,7 +7,6 @@ Item {
     property string effectId: ""
     property string effectDir: ""
     property var meta: null
-    property var reactive: null
     property real time: 0
     property real speed: 1
     property var winPos: Qt.vector2d(0, 0)
@@ -26,10 +25,6 @@ Item {
 
     readonly property var effectItem: effectLoader.item
     readonly property color effectiveAccent: meta && meta.accent ? meta.accent : accent
-    readonly property real level: reactive ? reactive.level : 0
-    readonly property real bass: reactive ? reactive.bass : 0
-    readonly property real mid: reactive ? reactive.mid : 0
-    readonly property real treble: reactive ? reactive.treble : 0
 
     function sourceUrl() {
         if (!effectDir) return ""
@@ -67,10 +62,6 @@ Item {
     Binding { target: effectLoader.item; property: "clarity"; value: canvas.clarity; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "density"; value: canvas.density; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "effectOpacity"; value: canvas.effectOpacity; when: effectLoader.item !== null }
-    Binding { target: effectLoader.item; property: "level"; value: canvas.level; when: effectLoader.item !== null }
-    Binding { target: effectLoader.item; property: "bass"; value: canvas.bass; when: effectLoader.item !== null }
-    Binding { target: effectLoader.item; property: "mid"; value: canvas.mid; when: effectLoader.item !== null }
-    Binding { target: effectLoader.item; property: "treble"; value: canvas.treble; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "edges"; value: canvas.edges; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "accent"; value: canvas.effectiveAccent; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "padding"; value: canvas.padding; when: effectLoader.item !== null }

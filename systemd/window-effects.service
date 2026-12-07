@@ -7,8 +7,9 @@ ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
 Type=simple
-ExecStart=@QS@ -c window-effects
+ExecStart=@RUNNER@ -c window-effects
 Environment=WINDOW_EFFECTS_HOME=@APP_DIR@
+EnvironmentFile=-%h/.config/window-effects/gpu.env
 Restart=on-failure
 RestartSec=2
 Slice=session.slice
