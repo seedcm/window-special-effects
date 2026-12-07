@@ -42,6 +42,18 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
     cd window-special-effects
     ./install.sh
 
+### 一键编译并安装
+
+不关心细节时，直接运行：
+
+    ./build-install.sh
+
+它会先跑测试、编译着色器，再调用安装脚本，最后执行 doctor 和 status 自检。开发时：
+
+    ./build-install.sh --dev
+
+其他参数：--pull、--skip-tests、--no-verify，以及 install.sh 的 --no-hypr / --no-service / --no-start / --prefix。
+
 安装脚本会：
 
 1. 把运行文件装到 ~/.local/lib/window-effects；

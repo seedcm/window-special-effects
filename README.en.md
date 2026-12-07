@@ -37,6 +37,16 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
     cd window-special-effects
     ./install.sh
 
+### One-command build + install
+
+    ./build-install.sh
+
+It runs the tests, compiles shaders, installs, then runs doctor/status. For development:
+
+    ./build-install.sh --dev
+
+Other flags: --pull, --skip-tests, --no-verify, plus install.sh's --no-hypr / --no-service / --no-start / --prefix.
+
 The installer copies the runtime, installs the CLI and GPU launcher, seeds the Glow effect, links the Quickshell config, installs the systemd user service and adds the Hyprland bridge/shortcuts.
 
     ./install.sh --dev          # symlink config/effects to this checkout
