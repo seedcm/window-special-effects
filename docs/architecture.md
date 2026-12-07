@@ -40,10 +40,11 @@ Quickshell 自带的 Hyprland 模块能收到 activewindow 事件，但新窗口
 
 表面不是全屏 overlay，而是：
 
-    surfaceX = window.x - screen.x - padding
-    surfaceY = window.y - screen.y - padding
-    surfaceW = window.w + 2 * padding
-    surfaceH = window.h + 2 * padding
+    pad       = max(padding, thickness * 2 + 8)
+    surfaceX = window.x - screen.x - pad
+    surfaceY = window.y - screen.y - pad
+    surfaceW = window.w + 2 * pad
+    surfaceH = window.h + 2 * pad
 
 再按屏幕边界裁切。Hyprland 的窗口坐标从整个输出算起，而 Quickshell 的顶/左锚点使用“可用区域”（已被 reserved 缩进），所以还要减去 reserved.left / reserved.top；否则有顶栏时整个特效会向下偏移一个栏高。reserved 由桥接文件写入状态。
 
@@ -63,11 +64,19 @@ PanelWindow 的关键属性：
 - activewindowv2 的窗口地址变化（以及 workspace/focusedmon）会立刻把 effectReveal 置 0 并隐藏 layer 表面；
 - 等新窗口几何稳定，再淡入；
 - 终端标题变化也会触发 activewindow，但地址没变，因此不再隐藏/重建，避免每秒闪一下和 CPU 抖动；
-- 一个 2.2 秒的 activityTimer 会在没有焦点/设置变化后把 recentlyActive 置 false，帧定时器停止，着色器时间冻结，layer 表面保留最后一帧；
-- 切换焦点、修改设置或打开设置面板会重新唤醒 2.2 秒动画。
+- 一个可配置的 activityTimer（idleDelay，默认 2.2 秒）会在没有焦点/设置变化后把 recentlyActive 置 false，帧定时器停止，着色器时间冻结，layer 表面保留最后一帧；
+- 切换焦点、修改设置或打开设置面板会重新唤醒一个完整空闲周期的动画。
 - 设置里的“空闲暂停动画”可以关闭，关闭后持续按 fps 渲染。
 
 没有按键/音频输入，所以动画只在焦点变化、设置变化后的一小段时间内运行；待机 CPU 为 0。
+
+## 颜色、呼吸和粗边框
+
+- effectColor（#RRGGBB）通过 uAccent 进入着色器；设置面板提供 8 个预设和 HEX 输入。
+- 呼吸使用 uBreathDepth / uBreathSpeed：深度 0 表示关闭，速度控制周期；只调制光晕 alpha 和 halo 半径，不改变表面几何。
+- 边框越粗，覆盖层自动按 max(padding, thickness*2+8) 扩大；避免粗边框被 10px 的 padding 表面裁成硬矩形。
+- 着色器用单个高斯 profile 代替扁平 core/line 双层轮廓；粗边框是低 alpha 的宽光晕，而不是实心画框。
+- 角频率取整 + 10px 表面 alpha 渐隐，解决左侧 atan 接缝和贴屏硬切。
 
 ## 独显
 
@@ -114,5 +123,5 @@ Quickshell 空闲 RSS 约 180 MB（含设置面板 QML/GPU 缓存）。GPU 由 R
 - 依赖 Quickshell 0.3.2+ 的 WlrLayershell / FileView / IpcHandler。
 - layer shell 的 overlay 一般位于全屏窗口下面；“全屏窗口也显示”不是所有全屏实现都能穿透。
 - 多显示器按屏幕名和全局坐标计算，但主要在单显示器上验证。
-- 强制独显会增加功耗；可在服务环境里设置 WINDOW_EFFECTS_GPU=integrated。
+- 强制独显会增加功耗；可在 ~/.config/window-effects/gpu.env 里写 WINDOW_EFFECTS_GPU=integrated 并重启服务。
 - 编辑 GLSL 需要 qsb；不装 qt6-shadertools 时只能用已经编译好的内置效果。

@@ -16,6 +16,9 @@ Item {
     property real effectOpacity: 1
     property vector4d edges: Qt.vector4d(1, 1, 1, 1)
     property color accent: "#ffffff"
+    property bool breathing: true
+    property real breathDepth: 0.35
+    property real breathSpeed: 1.0
     property real padding: 40
     property real seed: 0
 
@@ -34,6 +37,8 @@ Item {
         property real uDensity: root.density
         property real uOpacity: root.effectOpacity
         property real uTime: root.time
+        property real uBreathDepth: root.breathing ? root.breathDepth : 0.0
+        property real uBreathSpeed: root.breathSpeed
         property vector4d uEdges: root.edges
         property color uAccent: root.accent
         property real uPad: root.padding

@@ -37,7 +37,8 @@ class ConfigTest(unittest.TestCase):
 
     def test_defaults_exist(self):
         for key in ("enabled", "effect", "position", "brightness", "clarity",
-                    "density", "opacity", "thickness", "speed", "padding",
+                    "density", "opacity", "color", "breathing", "breathDepth",
+                    "breathSpeed", "idleDelay", "thickness", "speed", "padding",
                     "fps", "idlePause"):
             self.assertIn(key, wse.DEFAULTS)
 
@@ -45,6 +46,10 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(wse.parse_value("brightness", "1.25"), 1.25)
         self.assertTrue(wse.parse_value("enabled", "on"))
         self.assertEqual(wse.parse_value("fps", "90"), 90)
+        self.assertEqual(wse.parse_value("color", "#8BE7FF"), "#8be7ff")
+        self.assertEqual(wse.parse_value("color", "ff7a9c"), "#ff7a9c")
+        with self.assertRaises(ValueError):
+            wse.parse_value("color", "red")
         with self.assertRaises(ValueError):
             wse.parse_value("brightness", "99")
         with self.assertRaises(ValueError):

@@ -12,5 +12,10 @@
   "padding": 40,
   "fps": 30,
   "fullscreen": false,
-  "idlePause": true
+  "idlePause": true,
+  "color": "#f2f2f2",
+  "breathing": true,
+  "breathDepth": 0.35,
+  "breathSpeed": 1.0,
+  "idleDelay": 2.2
 }

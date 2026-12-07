@@ -11,9 +11,12 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 默认空闲停
 
 - **只作用于焦点窗口**：Hyprland Lua 桥写入窗口几何，Quickshell 用一层小表面贴住。
 - **默认独显**：存在 NVIDIA 独显时，启动器默认用 PRIME render offload 跑 Quickshell；可用 WINDOW_EFFECTS_GPU=integrated 切回核显。
-- **低占用**：默认 30fps；静止约 2 秒后停帧，保留最后一帧，待机 CPU 约 0%。
+- **低占用**：默认 30fps；到达设定的空闲时间后停帧，保留最后一帧，待机 CPU 约 0%。
 - **位置**：四边、仅顶部/底部/左侧/右侧、上下、左右；已处理顶栏/侧栏的 reserved 偏移。
 - **参数**：亮度、清晰度、密集度、透明度、边框宽度、光晕范围、速度、帧率、全屏显示、空闲暂停。
+- **自定义颜色**：8 个预设色 + HEX 输入，直接作用到扫光、光晕和边框。
+- **呼吸**：可开关，深度和速度可调，只改变光晕强度/范围，不改变窗口几何。
+- **自定义空闲时间**：0.5–15 秒可选，到点停帧。
 - **系统圆角**：不再提供圆角设置，直接使用 Hyprland 的 decoration:rounding。
 - **设置面板**：明亮卡片、位置、参数滑杆、空闲暂停开关、实时预览。
 - **快捷键和 CLI**：Super+Alt+W 开关，D 设置，0 关闭。
@@ -78,21 +81,30 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 默认空闲停
     window-effects set brightness 1.2
     window-effects set position top
     window-effects set fps 30
+    window-effects set color "#8be7ff"
+    window-effects set breathing true
+    window-effects set breathDepth 0.35
+    window-effects set breathSpeed 1.0
+    window-effects set idleDelay 2.2
     window-effects set idlePause true
     window-effects list-effects
     window-effects reload           # 重启服务，重载编译后的 .qsb
     window-effects edit             # 打开特效目录
     window-effects doctor           # 自检
 
-设置键：enabled、effect、position、brightness、clarity、density、opacity、thickness、speed、padding、fps、fullscreen、idlePause。
+设置键：enabled、effect、position、brightness、clarity、density、opacity、color、breathing、breathDepth、breathSpeed、idleDelay、thickness、speed、padding、fps、fullscreen、idlePause。
 
 ### 设置面板
 
 ![设置面板](docs/screenshots/settings.jpg)
 
 - **基础**：启用、位置、亮度、清晰度、密集度、透明度。
+- **颜色**：8 个预设色块 + HEX 输入，实时作用到扫光和光晕。
 - **形态**：边框宽度、光晕范围、速度、帧率、全屏显示、空闲暂停。
+- **呼吸**：开关、深度、速度。
+- **空闲暂停时间**：0.5–15 秒；到点停帧，切换焦点或修改设置时恢复。
 - 圆角不提供开关，始终跟随系统的 decoration:rounding。
+- 边框变粗时，覆盖层会自动扩大，避免粗边框被表面边界硬切。
 
 ## 独显与渲染器
 
@@ -122,7 +134,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 默认空闲停
 | 明亮 30fps（默认，NVIDIA） | 约 1.6% |
 | 明亮 60fps | 视分辨率与驱动而定 |
 
-Quickshell 空闲 RSS 约 180MB（含设置面板 QML/GPU 缓存）。默认 30fps，并且 2.2 秒无操作后停帧；想让它一直动，关闭设置里的“空闲暂停动画”，或：
+Quickshell 空闲 RSS 约 180MB（含设置面板 QML/GPU 缓存）。默认 30fps；到达设定的空闲时间后停帧（默认 2.2 秒）。想让它一直动，关闭设置里的“空闲暂停动画”，或：
 
     window-effects set idlePause false
 

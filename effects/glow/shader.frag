@@ -16,6 +16,8 @@ layout(std140, binding = 0) uniform buf {
   float uDensity;
   float uOpacity;
   float uTime;
+  float uBreathDepth;
+  float uBreathSpeed;
   vec4 uEdges;
   vec4 uAccent;
   float uPad;
@@ -59,23 +61,33 @@ void main() {
   float sharp = 5.0 + uClarity * 10.0;
   float sweep = pow(0.5 + 0.5 * cos(ang * lobes - uTime * 1.70 + uSeed), sharp);
   float sweep2 = pow(0.5 + 0.5 * cos(ang * (lobes + 1.0) + uTime * 0.90 + 2.0), sharp * 1.4) * 0.55;
-  float breathe = 0.90 + 0.10 * sin(uTime * 2.10);
-
-  float line = smoothstep(uThickness + 2.0, 0.0, abs(d));
-  float halo = exp(-dist / max(8.0, uPad * 0.55)) * (0.18 + 0.82 * max(sweep, sweep2)) * smoothstep(-2.0, 0.0, d);
-  float core = smoothstep(uThickness * 1.2, 0.0, abs(d)) * smoothstep(-2.0, 0.0, d);
+  // A wide border must read as a soft glow, not a solid frame. Gaussian
+  // profiles have no flat plateau or hard inner/outer edges.
+  float t = max(uThickness, 1.0);
+  float breathWave = 0.5 - 0.5 * cos(uTime * max(0.05, uBreathSpeed) * 2.0);
+  float breathe = 1.0 - uBreathDepth * 0.38 * breathWave;
+  // One soft profile: no bright core, no hard inner/outer edge. Wider
+  // borders become a broad low-alpha glow instead of a solid frame.
+  float band = exp(-pow(abs(d) / (t * 0.70 + 2.0), 2.0));
+  // Glow outward from the window edge; do not paint a frame inside the
+  // window content, especially when the border width is large.
+  float outside = smoothstep(-1.5, 0.0, d);
+  float haloReach = max(8.0, uPad * 0.55 * (1.0 + uBreathDepth * 0.18 * breathWave));
+  float halo = exp(-dist / haloReach) * (0.18 + 0.82 * max(sweep, sweep2))
+             * smoothstep(-2.0, 0.0, d);
+  float thickAtten = 1.0 / (1.0 + t * 0.055);
 
   // Fade near the layer surface edge. When a window is close to the screen
   // edge the glow would otherwise be clipped by the surface with a hard cut.
   float surfaceFade = smoothstep(0.0, 10.0,
       min(min(p.x, uSize.x - p.x), min(p.y, uSize.y - p.y)));
-  float a = (core * 0.55 + line * (0.62 + 0.55 * sweep)
+  float a = (band * outside * (0.70 + 0.40 * sweep)
              + halo * (0.38 + 0.55 * max(sweep, sweep2)))
-             * breathe * edgeMask(p) * surfaceFade;
+             * breathe * thickAtten * edgeMask(p) * surfaceFade;
   a = clamp(a * uOpacity * qt_Opacity, 0.0, 1.0);
 
-  vec3 col = mix(uAccent.rgb, vec3(1.0), 0.35 + 0.55 * sweep);
-  col = mix(col, vec3(0.80, 0.94, 1.0), sweep2 * 0.40 + core * 0.35);
+  vec3 col = mix(uAccent.rgb, vec3(1.0), 0.05 + 0.45 * sweep);
+  col = mix(col, vec3(1.0), sweep2 * 0.15 + band * 0.10);
   col *= 0.95;
   col *= uBrightness;
   fragColor = vec4(col * a, a);

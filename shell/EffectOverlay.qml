@@ -12,7 +12,8 @@ Item {
     readonly property real wy: (Number(st.y) || 0) - (scr ? scr.y : 0)
     readonly property real ww: Number(st.w) || 0
     readonly property real wh: Number(st.h) || 0
-    readonly property real pad: app.padding
+    // A thick border must never be clipped by its own layer surface.
+    readonly property real pad: Math.max(app.padding, app.thickness * 2 + 8)
 
     // Hyprland reports reserved space (bar, dock) in logical pixels. Quickshell
     // positions top/left-anchored layer surfaces inside that available area, so
@@ -70,7 +71,11 @@ Item {
             clarity: overlay.app.clarity
             density: overlay.app.density
             effectOpacity: overlay.app.effectOpacity
-            padding: overlay.app.padding
+            accent: overlay.app.effectColor
+            breathing: overlay.app.breathing
+            breathDepth: overlay.app.breathDepth
+            breathSpeed: overlay.app.breathSpeed
+            padding: overlay.pad
             edges: overlay.app.edgeVector
             seed: overlay.app.effectSeed
             generation: overlay.app.effectReload

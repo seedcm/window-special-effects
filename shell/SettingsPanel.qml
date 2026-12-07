@@ -349,6 +349,19 @@ PanelWindow {
                                 WseSection {
                                     width: contentColumn.width
                                     theme: panel.theme
+                                    title: "颜色 / COLOR"
+                                    hint: "自定义扫光、光晕和边框的颜色；也可以直接输入 HEX。"
+                                    WseColor {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        value: panel.app.effectColor
+                                        onPicked: function(c) { panel.app.setValue("color", String(c)) }
+                                    }
+                                }
+
+                                WseSection {
+                                    width: contentColumn.width
+                                    theme: panel.theme
                                     title: "形态 / SHAPE"
                                     hint: "边框宽度与光晕范围决定“贴边”还是“漂浮”。"
                                     Grid {
@@ -401,9 +414,54 @@ PanelWindow {
                                         width: parent.width
                                         theme: panel.theme
                                         label: "空闲暂停动画"
-                                        hint: "静止约 2 秒后停帧；切换焦点或修改设置时恢复。"
+                                        hint: "到达设定时间后停帧；切换焦点或修改设置时恢复。"
                                         checked: panel.app.idlePause
                                         onToggled: function(value) { panel.app.setValue("idlePause", value) }
+                                    }
+                                    WseSlider {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        label: "空闲暂停时间"
+                                        from: 0.5; to: 15; step: 0.5; decimals: 1; suffix: " s"
+                                        sourceValue: panel.app.idleDelay
+                                        onMoved: function(v) { panel.app.setValue("idleDelay", v) }
+                                    }
+                                }
+
+                                WseSection {
+                                    width: contentColumn.width
+                                    theme: panel.theme
+                                    title: "呼吸 / BREATH"
+                                    hint: "让光晕缓慢起伏；深度和速度都可以调。"
+                                    WseToggle {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        label: "呼吸"
+                                        hint: "只改变光晕的强度与范围，不改变窗口几何。"
+                                        checked: panel.app.breathing
+                                        onToggled: function(value) { panel.app.setValue("breathing", value) }
+                                    }
+                                    Grid {
+                                        width: parent.width
+                                        columns: 2
+                                        columnSpacing: 18
+                                        rowSpacing: 2
+                                        WseSlider {
+                                            width: (parent.width - 18) / 2
+                                            theme: panel.theme
+                                            label: "呼吸深度"
+                                            from: 0; to: 1; step: 0.01
+                                            sourceValue: panel.app.breathDepth
+                                            onMoved: function(v) { panel.app.setValue("breathDepth", v) }
+                                        }
+                                        WseSlider {
+                                            width: (parent.width - 18) / 2
+                                            theme: panel.theme
+                                            label: "呼吸速度"
+                                            from: 0.2; to: 3; step: 0.05; suffix: "x"
+                                            sourceValue: panel.app.breathSpeed
+                                            onMoved: function(v) { panel.app.setValue("breathSpeed", v) }
+                                        }
                                     }
                                 }
 
@@ -457,7 +515,11 @@ PanelWindow {
                                             clarity: panel.app.clarity
                                             density: panel.app.density
                                             effectOpacity: panel.app.effectOpacity
-                                            padding: panel.app.padding
+                                            accent: panel.app.effectColor
+                                            breathing: panel.app.breathing
+                                            breathDepth: panel.app.breathDepth
+                                            breathSpeed: panel.app.breathSpeed
+                                            padding: Math.max(panel.app.padding, panel.app.thickness * 2 + 8)
                                             edges: panel.app.edgeVector
                                             seed: panel.app.effectSeed
                                             generation: panel.app.effectReload

@@ -48,8 +48,11 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
 | clarity | real | 清晰度，越高细节越锐利 |
 | density | real | 密集度，控制图案频率 |
 | effectOpacity | real | 透明度，0 到 1 |
+| breathing | bool | 是否开启呼吸 |
+| breathDepth | real | 呼吸深度，0 到 1；0 等价关闭 |
+| breathSpeed | real | 呼吸速度倍率，0.2 到 3 |
 | edges | vector4d | 显示边：x=上，y=右，z=下，w=左；1 表示显示 |
-| accent | color | 特效强调色，默认来自 effect.json |
+| accent | color | 扫光颜色；宿主传用户自定义色，effect.json 的 accent 作默认 |
 | padding | real | 光晕范围（表面在窗口外扩的像素） |
 | seed | real | 每个特效的固定随机种子 |
 
@@ -70,6 +73,9 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
         property real clarity: 0.6
         property real density: 1
         property real effectOpacity: 0.9
+        property bool breathing: true
+        property real breathDepth: 0.35
+        property real breathSpeed: 1.0
         property vector4d edges: Qt.vector4d(1, 1, 1, 1)
         property color accent: "#ffffff"
         property real padding: 40
@@ -90,6 +96,8 @@ effect.qml 的根 Item 必须声明下面这些属性。宿主会持续写入它
             property real uDensity: root.density
             property real uOpacity: root.effectOpacity
             property real uTime: root.time
+            property real uBreathDepth: root.breathing ? root.breathDepth : 0.0
+            property real uBreathSpeed: root.breathSpeed
             property vector4d uEdges: root.edges
             property color uAccent: root.accent
             property real uPad: root.padding
@@ -120,6 +128,8 @@ Qt 6 的 ShaderEffect 只接受 qsb 编译后的文件。varying 写法已经过
       float uDensity;
       float uOpacity;
       float uTime;
+      float uBreathDepth;
+      float uBreathSpeed;
       vec4 uEdges;
       vec4 uAccent;
       float uPad;
@@ -141,6 +151,8 @@ Qt 6 的 ShaderEffect 只接受 qsb 编译后的文件。varying 写法已经过
 - 透明度要乘 qt_Opacity 和 uOpacity。
 
 uniform 的含义和 QML 属性一一对应；uSize 是表面尺寸，不是窗口尺寸。窗口矩形在表面内的位置是 uWinPos + uWinSize。
+
+粗边框建议用高斯/指数衰减的单个 profile，不要用多个 flat smoothstep 叠加；否则边框拉宽时会变成实心画框。覆盖层会自动把 padding 扩到 thickness*2+8，粗边框不会被表面裁切。
 
 ## 一个够用的 SDF 骨架
 

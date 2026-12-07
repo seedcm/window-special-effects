@@ -20,11 +20,14 @@ Item {
     property real padding: 40
     property vector4d edges: Qt.vector4d(1, 1, 1, 1)
     property color accent: "#ffffff"
+    property bool breathing: true
+    property real breathDepth: 0.35
+    property real breathSpeed: 1.0
     property real seed: 0
     property int generation: 0
 
     readonly property var effectItem: effectLoader.item
-    readonly property color effectiveAccent: meta && meta.accent ? meta.accent : accent
+    readonly property color effectiveAccent: accent
 
     function sourceUrl() {
         if (!effectDir) return ""
@@ -64,6 +67,9 @@ Item {
     Binding { target: effectLoader.item; property: "effectOpacity"; value: canvas.effectOpacity; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "edges"; value: canvas.edges; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "accent"; value: canvas.effectiveAccent; when: effectLoader.item !== null }
+    Binding { target: effectLoader.item; property: "breathing"; value: canvas.breathing; when: effectLoader.item !== null }
+    Binding { target: effectLoader.item; property: "breathDepth"; value: canvas.breathDepth; when: effectLoader.item !== null }
+    Binding { target: effectLoader.item; property: "breathSpeed"; value: canvas.breathSpeed; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "padding"; value: canvas.padding; when: effectLoader.item !== null }
     Binding { target: effectLoader.item; property: "seed"; value: canvas.seed; when: effectLoader.item !== null }
 }

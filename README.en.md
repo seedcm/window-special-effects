@@ -11,9 +11,12 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 
 - Focused window only, tracked by a small Hyprland Lua bridge.
 - **Discrete GPU by default** when an NVIDIA GPU is available (PRIME render offload); WINDOW_EFFECTS_GPU=integrated opts out.
-- **Low usage**: 30 fps by default; after ~2.2 s without activity the frame timer stops while the last frame stays visible, so idle CPU is ~0%.
+- **Low usage**: 30 fps by default; the frame timer stops after the configured idle delay while the last frame stays visible, so idle CPU is ~0%.
 - Edges: all four, single edge, or opposite pairs; screen reserved areas are handled.
 - Brightness, clarity, density, opacity, edge width, glow extent, speed, FPS, fullscreen, idle pause.
+- **Custom color**: 8 presets plus a HEX field, applied to the sweep, halo and border.
+- **Breathing**: on/off with adjustable depth and speed; changes glow intensity/reach, not window geometry.
+- **Custom idle delay**: 0.5–15 s, then the frame timer stops.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 
@@ -53,12 +56,17 @@ The installer copies the runtime, installs the CLI and GPU launcher, seeds the G
     window-effects settings
     window-effects status
     window-effects set brightness 1.2
+    window-effects set color "#8be7ff"
+    window-effects set breathing true
+    window-effects set breathDepth 0.35
+    window-effects set breathSpeed 1.0
+    window-effects set idleDelay 2.2
     window-effects set idlePause false
     window-effects set fps 60
     window-effects reload
     window-effects doctor
 
-Set keys: enabled, effect, position, brightness, clarity, density, opacity, thickness, speed, padding, fps, fullscreen, idlePause.
+Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, breathing, breathDepth, breathSpeed, idleDelay, thickness, speed, padding, fps, fullscreen, idlePause.
 
 ## GPU
 

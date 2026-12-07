@@ -21,6 +21,11 @@ ShellRoot {
     property real clarity: 0.65
     property real density: 1.0
     property real effectOpacity: 0.9
+    property string effectColor: "#f2f2f2"
+    property bool breathing: true
+    property real breathDepth: 0.35
+    property real breathSpeed: 1.0
+    property real idleDelay: 2.2
     property real thickness: 3.0
     property real speed: 1.0
     property int padding: 40
@@ -97,6 +102,17 @@ ShellRoot {
         else if (key === "clarity") clarity = clamp(Number(value), 0, 1)
         else if (key === "density") density = clamp(Number(value), 0.2, 3)
         else if (key === "opacity") effectOpacity = clamp(Number(value), 0, 1)
+        else if (key === "color") {
+            var c = String(value).trim()
+            if (/^#?[0-9a-fA-F]{6}$/.test(c)) {
+                c = c.charAt(0) === "#" ? c : "#" + c
+                effectColor = c.toLowerCase()
+            }
+        }
+        else if (key === "breathing") breathing = !!value
+        else if (key === "breathDepth") breathDepth = clamp(Number(value), 0, 1)
+        else if (key === "breathSpeed") breathSpeed = clamp(Number(value), 0.2, 3)
+        else if (key === "idleDelay") idleDelay = clamp(Number(value), 0.5, 30)
         else if (key === "thickness") thickness = clamp(Number(value), 1, 20)
         else if (key === "speed") speed = clamp(Number(value), 0.1, 4)
         else if (key === "padding") padding = Math.round(clamp(Number(value), 0, 96))
@@ -111,7 +127,9 @@ ShellRoot {
         return {
             version: 1, enabled: effectsEnabled, effect: effect, position: position,
             brightness: brightness, clarity: clarity, density: density,
-            opacity: effectOpacity, thickness: thickness, speed: speed,
+            opacity: effectOpacity, color: effectColor, breathing: breathing,
+            breathDepth: breathDepth, breathSpeed: breathSpeed, idleDelay: idleDelay,
+            thickness: thickness, speed: speed,
             padding: padding, fps: fps, fullscreen: fullscreen, idlePause: idlePause
         }
     }
@@ -127,6 +145,15 @@ ShellRoot {
         if (d.clarity !== undefined) clarity = clamp(Number(d.clarity), 0, 1)
         if (d.density !== undefined) density = clamp(Number(d.density), 0.2, 3)
         if (d.opacity !== undefined) effectOpacity = clamp(Number(d.opacity), 0, 1)
+        if (d.color !== undefined) {
+            var cc = String(d.color).trim()
+            if (/^#?[0-9a-fA-F]{6}$/.test(cc))
+                effectColor = (cc.charAt(0) === "#" ? cc : "#" + cc).toLowerCase()
+        }
+        if (d.breathing !== undefined) breathing = !!d.breathing
+        if (d.breathDepth !== undefined) breathDepth = clamp(Number(d.breathDepth), 0, 1)
+        if (d.breathSpeed !== undefined) breathSpeed = clamp(Number(d.breathSpeed), 0.2, 3)
+        if (d.idleDelay !== undefined) idleDelay = clamp(Number(d.idleDelay), 0.5, 30)
         if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
         if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
         if (d.padding !== undefined) padding = Math.round(clamp(Number(d.padding), 0, 96))
@@ -134,6 +161,7 @@ ShellRoot {
         if (d.fullscreen !== undefined) fullscreen = !!d.fullscreen
         if (d.idlePause !== undefined) idlePause = !!d.idlePause
         configLoaded = true
+        markActive()
     }
 
     function flushConfig() {
@@ -280,7 +308,7 @@ ShellRoot {
 
     Timer {
         id: activityTimer
-        interval: 2200
+        interval: Math.round(root.idleDelay * 1000)
         repeat: false
         onTriggered: root.recentlyActive = false
     }
@@ -449,10 +477,11 @@ ShellRoot {
         function set(key: string, value: string): string {
             var k = String(key)
             var b = value === true || value === "true" || value === "on" || value === "1"
-            if (k === "enabled" || k === "fullscreen" || k === "idlePause")
+            if (k === "enabled" || k === "fullscreen" || k === "idlePause" || k === "breathing")
                 root.setValue(k, b)
             else if (k === "brightness" || k === "clarity" || k === "density" || k === "opacity"
-                     || k === "thickness" || k === "speed" || k === "padding" || k === "fps")
+                     || k === "thickness" || k === "speed" || k === "padding" || k === "fps"
+                     || k === "breathDepth" || k === "breathSpeed" || k === "idleDelay")
                 root.setValue(k, Number(value))
             else
                 root.setValue(k, String(value))
