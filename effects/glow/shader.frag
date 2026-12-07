@@ -64,17 +64,27 @@ void main() {
   float direction = (uMotion > 0.5 && uMotion < 1.5) ? -1.0 : 1.0;
   float sweep = pow(0.5 + 0.5 * cos(ang * lobes - uTime * 1.70 * direction + uSeed), sharp);
   float sweep2 = pow(0.5 + 0.5 * cos(ang * (lobes + 1.0) + uTime * 0.90 * direction + 2.0), sharp * 1.4) * 0.55;
+  float motionMask = 1.0;
 
   if (uMotion > 1.5) {
-    // The light wave travels from the opposite edge toward the chosen edge;
-    // sideEnergy makes the chosen side brighter so the energy visibly gathers.
+    // Directional flow: a repeating light wave crosses the border from the
+    // opposite edge toward the chosen edge, while that edge also keeps a
+    // standing glow so the energy visibly accumulates there.
     float axis = uMotion < 2.5 ? -q.x
                : uMotion < 3.5 ? q.x
                : uMotion < 4.5 ? -q.y : q.y;
-    float sideEnergy = smoothstep(-0.85, 1.0, axis);
-    float flow = 0.5 + 0.5 * sin(axis * 5.0 - uTime * 2.10 + uSeed);
-    sweep = (0.35 + 0.65 * sideEnergy) * (0.55 + 0.45 * flow);
-    sweep2 = 0.10 + 0.12 * sideEnergy;
+    float sideEnergy = smoothstep(-1.0, 1.0, axis);
+    float phase = axis * (3.0 + uDensity * 4.0) - uTime * 2.40;
+    float motionSharp = 2.5 + uClarity * 4.5;
+    float wave = pow(0.5 + 0.5 * cos(phase), motionSharp);
+    float wave2 = pow(0.5 + 0.5 * cos(phase * 0.55 + 1.4), motionSharp * 0.75) * 0.45;
+    float pulse = max(wave, wave2 * 0.70);
+    float side = 0.55 + 0.45 * sideEnergy;
+    float targetGlow = smoothstep(0.55, 1.0, axis) * 0.12;
+    sweep = clamp(pulse * side + targetGlow, 0.0, 1.25);
+    sweep2 = 0.06;
+    // Keep only a dim base; the moving pulse must be what the eye follows.
+    motionMask = 0.12 + 0.88 * clamp(pulse * side + targetGlow, 0.0, 1.0);
   }
   // A wide border must read as a soft glow, not a solid frame. Gaussian
   // profiles have no flat plateau or hard inner/outer edges.
@@ -98,7 +108,7 @@ void main() {
       min(min(p.x, uSize.x - p.x), min(p.y, uSize.y - p.y)));
   float a = (band * outside * (0.70 + 0.40 * sweep)
              + halo * (0.38 + 0.55 * max(sweep, sweep2)))
-             * breathe * thickAtten * edgeMask(p) * surfaceFade;
+             * breathe * thickAtten * motionMask * edgeMask(p) * surfaceFade;
   a = clamp(a * uOpacity * qt_Opacity, 0.0, 1.0);
 
   vec3 col = mix(uAccent.rgb, vec3(1.0), 0.05 + 0.45 * sweep);
