@@ -1,0 +1,8 @@
+build/
+.tools/
+__pycache__/
+*.pyc
+*.o
+*.log
+tests/tmp/
+docs/screenshots/*.tmp

@@ -1,0 +1,17 @@
+[Unit]
+Description=Window Special Effects - focused window border effects
+Documentation=https://github.com/seedcm/window-special-effects
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+ExecStart=@QS@ -c window-effects
+Environment=WINDOW_EFFECTS_HOME=@APP_DIR@
+Restart=on-failure
+RestartSec=2
+Slice=session.slice
+
+[Install]
+WantedBy=graphical-session.target

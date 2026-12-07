@@ -1,0 +1,615 @@
+#!/usr/bin/env python3
+"""window-effects · control the Window Special Effects Quickshell app."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+VERSION = "1.0.0"
+QS_CONFIG = "window-effects"
+IPC_TARGET = "effects"
+SERVICE = "window-effects.service"
+
+POSITIONS = {
+    "border": "四边",
+    "top": "仅顶部",
+    "bottom": "仅底部",
+    "left": "仅左侧",
+    "right": "仅右侧",
+    "top-bottom": "上下两边",
+    "left-right": "左右两边",
+}
+
+DEFAULTS = {
+    "version": 1,
+    "enabled": True,
+    "effect": "fire",
+    "position": "border",
+    "brightness": 1.0,
+    "clarity": 0.65,
+    "density": 1.0,
+    "opacity": 0.9,
+    "thickness": 3.0,
+    "speed": 1.0,
+    "padding": 40,
+    "radius": -1,
+    "fps": 60,
+    "fullscreen": False,
+    "keyboard": True,
+    "keyGain": 0.8,
+    "mic": False,
+    "playback": False,
+    "audioGain": 1.0,
+    "smoothing": 0.7,
+}
+
+SETTABLE = {
+    "enabled": ("bool", None, None),
+    "effect": ("choice", None, None),
+    "position": ("choice", None, None),
+    "brightness": ("float", 0.0, 3.0),
+    "clarity": ("float", 0.0, 1.0),
+    "density": ("float", 0.2, 3.0),
+    "opacity": ("float", 0.0, 1.0),
+    "thickness": ("float", 1.0, 20.0),
+    "speed": ("float", 0.1, 4.0),
+    "padding": ("int", 0, 96),
+    "radius": ("int", -1, 48),
+    "fps": ("int", 24, 144),
+    "fullscreen": ("bool", None, None),
+    "keyboard": ("bool", None, None),
+    "keyGain": ("float", 0.0, 2.0),
+    "mic": ("bool", None, None),
+    "playback": ("bool", None, None),
+    "audioGain": ("float", 0.0, 3.0),
+    "smoothing": ("float", 0.0, 0.98),
+}
+
+
+def env_path(name: str, fallback: Path) -> Path:
+    value = os.environ.get(name)
+    return Path(value).expanduser() if value else fallback
+
+
+HOME = Path.home()
+CONFIG_DIR = env_path("WINDOW_EFFECTS_CONFIG_DIR", HOME / ".config" / "window-effects")
+CONFIG_PATH = CONFIG_DIR / "config.json"
+EFFECTS_DIR = CONFIG_DIR / "effects"
+CATALOG_PATH = EFFECTS_DIR / "index.json"
+APP_DIR = env_path("WINDOW_EFFECTS_HOME", HOME / ".local" / "lib" / "window-effects")
+QS_DIR = env_path("XDG_CONFIG_HOME", HOME / ".config") / "quickshell" / QS_CONFIG
+RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
+STATE_PATH = RUNTIME_DIR / "window-effects-state.json"
+KEY_PATH = RUNTIME_DIR / "window-effects-key.tick"
+TEMPLATE_DIR = env_path("WINDOW_EFFECTS_TEMPLATES", APP_DIR / "templates")
+
+
+def deep_merge(base: dict, patch: dict) -> dict:
+    out = dict(base)
+    for key, value in patch.items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = deep_merge(out[key], value)
+        else:
+            out[key] = value
+    return out
+
+
+def load_config() -> dict:
+    data = {}
+    try:
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            data = {}
+    except FileNotFoundError:
+        pass
+    except Exception as exc:
+        print(f"window-effects: config unreadable ({exc}); using defaults", file=sys.stderr)
+    return deep_merge(DEFAULTS, data)
+
+
+def save_config(cfg: dict) -> None:
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = CONFIG_PATH.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, CONFIG_PATH)
+
+
+def load_catalog() -> dict:
+    try:
+        data = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("effects"), list):
+            return data
+    except Exception:
+        pass
+    return {"version": 1, "effects": []}
+
+
+def effect_ids() -> list[str]:
+    return [str(e.get("id")) for e in load_catalog().get("effects", []) if e.get("id")]
+
+
+def rescan(save: bool = True) -> dict:
+    existing = {e.get("id"): e for e in load_catalog().get("effects", []) if e.get("id")}
+    effects = []
+    if EFFECTS_DIR.exists():
+        for folder in sorted(EFFECTS_DIR.iterdir()):
+            if not folder.is_dir() or not (folder / "effect.qml").is_file():
+                continue
+            meta = {}
+            meta_path = folder / "effect.json"
+            if meta_path.is_file():
+                try:
+                    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                except Exception:
+                    meta = {}
+            eid = str(meta.get("id") or folder.name)
+            old = existing.get(eid, {})
+            effects.append({
+                "id": eid,
+                "name": meta.get("name") or old.get("name") or eid,
+                "nameEn": meta.get("nameEn") or old.get("nameEn") or eid,
+                "description": meta.get("description") or old.get("description") or "",
+                "accent": meta.get("accent") or old.get("accent") or "#8d8d8d",
+                "dir": eid,
+                "builtin": bool(meta.get("builtin", old.get("builtin", False))),
+            })
+    order = {"fire": 0, "ripple": 1, "glow": 2}
+    effects.sort(key=lambda e: (order.get(e["id"], 99), e["name"]))
+    catalog = {"version": 1, "effects": effects}
+    if save:
+        CATALOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        tmp = CATALOG_PATH.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp, CATALOG_PATH)
+    return catalog
+
+
+def ensure_layout() -> dict:
+    cfg = load_config()
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    EFFECTS_DIR.mkdir(parents=True, exist_ok=True)
+    if not CONFIG_PATH.exists():
+        save_config(cfg)
+    if not CATALOG_PATH.exists():
+        rescan()
+    return cfg
+
+
+def qs_cmd(*args: str) -> list[str]:
+    return ["qs", "-c", QS_CONFIG, *args]
+
+
+def ipc(fn: str, *args, timeout: float = 2.0) -> tuple[bool, str]:
+    try:
+        proc = subprocess.run(
+            qs_cmd("ipc", "call", IPC_TARGET, fn, *[str(a) for a in args]),
+            capture_output=True, text=True, timeout=timeout,
+        )
+    except FileNotFoundError:
+        return False, "qs not found"
+    except subprocess.TimeoutExpired:
+        return False, "ipc timeout"
+    out = (proc.stdout or "") + (proc.stderr or "")
+    return proc.returncode == 0, out.strip()
+
+
+def service_exists() -> bool:
+    return (HOME / ".config" / "systemd" / "user" / SERVICE).is_file()
+
+
+def systemctl(*args: str) -> tuple[bool, str]:
+    try:
+        proc = subprocess.run(["systemctl", "--user", *args], capture_output=True, text=True, timeout=8)
+        return proc.returncode == 0, ((proc.stdout or "") + (proc.stderr or "")).strip()
+    except Exception as exc:
+        return False, str(exc)
+
+
+def running() -> bool:
+    return ipc("ping", timeout=0.7)[0]
+
+
+def start(wait: bool = True) -> bool:
+    if running():
+        return True
+    if not (QS_DIR / "shell.qml").exists():
+        print(f"window-effects: missing Quickshell config at {QS_DIR}/shell.qml; run ./install.sh", file=sys.stderr)
+        return False
+    if service_exists():
+        ok, out = systemctl("start", SERVICE)
+        if not ok:
+            print(f"window-effects: systemctl start failed: {out}", file=sys.stderr)
+    else:
+        try:
+            subprocess.Popen(qs_cmd("-d"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        except Exception as exc:
+            print(f"window-effects: cannot start qs: {exc}", file=sys.stderr)
+            return False
+    if not wait:
+        return True
+    for _ in range(30):
+        time.sleep(0.15)
+        if running():
+            return True
+    print("window-effects: qs did not answer; check 'window-effects doctor'", file=sys.stderr)
+    return False
+
+
+def stop() -> None:
+    if service_exists():
+        systemctl("stop", SERVICE)
+    else:
+        try:
+            subprocess.run(qs_cmd("kill"), capture_output=True, timeout=3)
+        except Exception:
+            pass
+
+
+def qsb_runner() -> tuple[Path, str] | None:
+    candidates = []
+    if os.environ.get("WINDOW_EFFECTS_QSB"):
+        candidates.append(Path(os.environ["WINDOW_EFFECTS_QSB"]))
+    found = shutil.which("qsb")
+    if found:
+        candidates.append(Path(found))
+    for base in (APP_DIR / "qsb", Path(__file__).resolve().parent.parent / ".tools" / "qsb"):
+        candidates.append(base / "qsb")
+    for path in candidates:
+        if path.is_file() and os.access(path, os.X_OK):
+            lib = path.parent / "lib"
+            ld = os.environ.get("LD_LIBRARY_PATH", "")
+            return path, (str(lib) + (":" + ld if ld else "")) if lib.is_dir() else ld
+    return None
+
+
+def compile_shader(frag: Path) -> bool:
+    runner = qsb_runner()
+    if runner is None:
+        print("window-effects: qsb not found; install qt6-shadertools or run ./install.sh", file=sys.stderr)
+        return False
+    qsb, ld = runner
+    out = Path(str(frag) + ".qsb")
+    env = os.environ.copy()
+    if ld:
+        env["LD_LIBRARY_PATH"] = ld
+    proc = subprocess.run([str(qsb), "--qt6", "-o", str(out), str(frag)],
+                          capture_output=True, text=True, env=env)
+    if proc.returncode != 0:
+        print(f"window-effects: shader compile failed for {frag}:\n{proc.stderr or proc.stdout}", file=sys.stderr)
+        return False
+    return True
+
+
+def compile_effects(which: str | None = None) -> int:
+    if not EFFECTS_DIR.exists():
+        print("window-effects: no effects directory", file=sys.stderr)
+        return 2
+    targets = []
+    if which:
+        folder = EFFECTS_DIR / which
+        if not folder.is_dir():
+            print(f"window-effects: unknown effect '{which}'", file=sys.stderr)
+            return 2
+        targets = [folder]
+    else:
+        targets = [p for p in EFFECTS_DIR.iterdir() if p.is_dir() and (p / "shader.frag").is_file()]
+    failed = 0
+    for folder in sorted(targets):
+        frag = folder / "shader.frag"
+        if not frag.is_file():
+            continue
+        if compile_shader(frag):
+            print(f"  compiled {folder.name}/shader.frag")
+        else:
+            failed += 1
+    return 1 if failed else 0
+
+
+def parse_value(key: str, raw: str):
+    if key not in SETTABLE:
+        raise ValueError(f"unknown setting '{key}'")
+    kind, lo, hi = SETTABLE[key]
+    if kind == "bool":
+        value = raw.strip().lower()
+        if value in ("1", "true", "on", "yes", "启用"):
+            return True
+        if value in ("0", "false", "off", "no", "关闭"):
+            return False
+        raise ValueError(f"{key} expects true/false")
+    if kind == "choice":
+        if key == "position" and raw not in POSITIONS:
+            raise ValueError(f"position must be one of: {', '.join(POSITIONS)}")
+        if key == "effect" and raw not in effect_ids():
+            raise ValueError(f"effect must be one of: {', '.join(effect_ids())}")
+        return raw
+    if kind == "int":
+        value = int(round(float(raw)))
+    else:
+        value = float(raw)
+    if lo is not None and (value < lo or value > hi):
+        raise ValueError(f"{key} must be between {lo} and {hi}")
+    return int(value) if kind == "int" else round(value, 4)
+
+
+def cmd_toggle(args) -> int:
+    if running():
+        ok, out = ipc("toggle")
+        print(out or ("窗口特效：开" if ok else "窗口特效：切换失败"))
+        return 0 if ok else 1
+    cfg = ensure_layout()
+    cfg["enabled"] = not bool(cfg.get("enabled", True))
+    save_config(cfg)
+    if not start():
+        return 1
+    print("窗口特效：" + ("开" if cfg["enabled"] else "关"))
+    return 0
+
+
+def cmd_onoff(args, value: bool) -> int:
+    cfg = ensure_layout()
+    cfg["enabled"] = value
+    save_config(cfg)
+    if running():
+        ipc("reloadConfig")
+        ipc("setEnabled", "true" if value else "false")
+    print("窗口特效：" + ("开" if value else "关"))
+    return 0
+
+
+def cmd_effect(args) -> int:
+    cfg = ensure_layout()
+    ids = effect_ids()
+    if not ids:
+        print("window-effects: no effects installed", file=sys.stderr)
+        return 1
+    current = cfg.get("effect", ids[0])
+    if args.name in ("next", "prev"):
+        idx = ids.index(current) if current in ids else 0
+        target = ids[(idx + (1 if args.name == "next" else -1)) % len(ids)]
+    elif args.name in ids:
+        target = args.name
+    else:
+        print(f"window-effects: unknown effect '{args.name}' (have: {', '.join(ids)})", file=sys.stderr)
+        return 2
+    cfg["effect"] = target
+    cfg["enabled"] = True
+    save_config(cfg)
+    if running():
+        ipc("reloadConfig")
+        ipc("setEffect", target)
+    print(f"窗口特效：{target}")
+    return 0
+
+
+def cmd_settings(args) -> int:
+    if not start():
+        return 1
+    ok, out = ipc("openSettings")
+    if not ok:
+        print(out, file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_set(args) -> int:
+    cfg = ensure_layout()
+    try:
+        value = parse_value(args.key, args.value)
+    except ValueError as exc:
+        print(f"window-effects: {exc}", file=sys.stderr)
+        return 2
+    cfg[args.key] = value
+    save_config(cfg)
+    if running():
+        ipc("reloadConfig")
+    print(f"{args.key} = {value}")
+    return 0
+
+
+def cmd_status(args) -> int:
+    cfg = load_config()
+    state = {}
+    is_running = running()
+    if is_running:
+        ok, out = ipc("getState")
+        if ok:
+            try:
+                state = json.loads(out.splitlines()[-1])
+            except Exception:
+                state = {"raw": out}
+    payload = {"running": is_running, "config": cfg, "state": state,
+               "configPath": str(CONFIG_PATH), "effectsDir": str(EFFECTS_DIR)}
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+    print(f"运行：{'是' if is_running else '否'}")
+    print(f"特效：{'开' if cfg.get('enabled') else '关'}  {cfg.get('effect')}  {POSITIONS.get(cfg.get('position'), cfg.get('position'))}")
+    print(f"亮度 {cfg.get('brightness')}  清晰度 {cfg.get('clarity')}  密集度 {cfg.get('density')}  透明度 {cfg.get('opacity')}")
+    print(f"按键 {bool(cfg.get('keyboard'))}  麦克风 {bool(cfg.get('mic'))}  系统音频 {bool(cfg.get('playback'))}")
+    win = state.get("window", {}) if isinstance(state, dict) else {}
+    if isinstance(state, dict) and state.get("active") and isinstance(win, dict):
+        print(f"焦点：{win.get('class', '?')}  {win.get('w', 0)}×{win.get('h', 0)} @ {win.get('x', 0)},{win.get('y', 0)}")
+    print(f"配置：{CONFIG_PATH}")
+    return 0
+
+
+def cmd_list(args) -> int:
+    for e in load_catalog().get("effects", []):
+        print(f"{e.get('id'):<12} {e.get('name', '')}  {e.get('description', '')}")
+    return 0
+
+
+def cmd_new_effect(args) -> int:
+    eid = args.id.strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", eid):
+        print("window-effects: effect id must be a-z, 0-9 and '-' (max 32)", file=sys.stderr)
+        return 2
+    ensure_layout()
+    folder = EFFECTS_DIR / eid
+    if folder.exists():
+        print(f"window-effects: {folder} already exists", file=sys.stderr)
+        return 1
+    template_effect = TEMPLATE_DIR / "effect.qml"
+    template_frag = TEMPLATE_DIR / "shader.frag"
+    if not template_effect.is_file() or not template_frag.is_file():
+        print(f"window-effects: templates missing at {TEMPLATE_DIR}", file=sys.stderr)
+        return 1
+    folder.mkdir(parents=True)
+    name = args.name or eid
+    meta = {
+        "id": eid, "name": name, "nameEn": eid.replace("-", " ").title(),
+        "description": "自定义特效", "accent": "#8d8d8d", "builtin": False,
+    }
+    (folder / "effect.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    shutil.copy2(template_effect, folder / "effect.qml")
+    shutil.copy2(template_frag, folder / "shader.frag")
+    rescan()
+    compile_effects(eid)
+    if running():
+        ipc("reloadEffects")
+    print(f"已创建 {folder}")
+    print("编辑 shader.frag → window-effects compile " + eid + " → window-effects reload")
+    return 0
+
+
+def cmd_rescan(args) -> int:
+    catalog = rescan()
+    if running():
+        ipc("reloadEffects")
+    print(f"已发现 {len(catalog.get('effects', []))} 个特效")
+    return 0
+
+
+def cmd_compile(args) -> int:
+    return compile_effects(args.effect)
+
+
+def cmd_reload(args) -> int:
+    if not running() and not start():
+        return 1
+    ok, out = ipc("reloadEffects")
+    print(out or ("已重载" if ok else "重载失败"))
+    return 0 if ok else 1
+
+
+def cmd_edit(args) -> int:
+    ensure_layout()
+    target = EFFECTS_DIR if not args.effect else EFFECTS_DIR / args.effect
+    if not target.exists():
+        print(f"window-effects: {target} does not exist", file=sys.stderr)
+        return 2
+    opener = shutil.which("xdg-open") or shutil.which("omarchy-launch-editor")
+    if not opener:
+        print(str(target))
+        return 0
+    subprocess.Popen([opener, str(target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print(str(target))
+    return 0
+
+
+def cmd_doctor(args) -> int:
+    state = {"ok": True}
+
+    def check(label: str, value: bool, detail: str = "") -> None:
+        print(("  ✓ " if value else "  ✗ ") + label + (f"  {detail}" if detail else ""))
+        state["ok"] = state["ok"] and value
+
+    print("window-effects doctor")
+    check("qs on PATH", shutil.which("qs") is not None, shutil.which("qs") or "")
+    check("Wayland session", bool(os.environ.get("WAYLAND_DISPLAY")), os.environ.get("WAYLAND_DISPLAY", ""))
+    check("Hyprland", bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")))
+    check("Quickshell config", (QS_DIR / "shell.qml").exists(), str(QS_DIR))
+    check("config", CONFIG_PATH.exists(), str(CONFIG_PATH))
+    check("effects catalog", CATALOG_PATH.exists(), str(CATALOG_PATH))
+    check("audio helper", (APP_DIR / "wse-audio").exists(), str(APP_DIR / "wse-audio"))
+    runner = qsb_runner()
+    check("qsb shader compiler", runner is not None, str(runner[0]) if runner else "install qt6-shadertools")
+    check("Hyprland bridge", (HOME / ".config" / "hypr" / "window-effects.lua").exists(),
+          str(HOME / ".config" / "hypr" / "window-effects.lua"))
+    check("service", service_exists(), SERVICE)
+    check("running", running())
+    check("runtime state", STATE_PATH.exists(), str(STATE_PATH))
+    print("result:", "ok" if state["ok"] else "needs attention")
+    return 0 if state["ok"] else 1
+
+
+def cmd_service(args) -> int:
+    action = args.action
+    if action == "start":
+        return 0 if start() else 1
+    if action == "stop":
+        stop()
+        print("已停止")
+        return 0
+    if action == "restart":
+        stop()
+        time.sleep(0.2)
+        return 0 if start() else 1
+    return cmd_status(argparse.Namespace(json=False))
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="window-effects", description="窗口特效控制器")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
+    sub = parser.add_subparsers(dest="cmd")
+
+    p = sub.add_parser("toggle", help="开关特效")
+    p.set_defaults(func=cmd_toggle)
+    p = sub.add_parser("on", help="开启特效")
+    p.set_defaults(func=lambda a: cmd_onoff(a, True))
+    p = sub.add_parser("off", help="关闭特效")
+    p.set_defaults(func=lambda a: cmd_onoff(a, False))
+    p = sub.add_parser("effect", help="选择特效")
+    p.add_argument("name", help="fire / ripple / glow / next / prev")
+    p.set_defaults(func=cmd_effect)
+    p = sub.add_parser("settings", help="打开设置面板")
+    p.set_defaults(func=cmd_settings)
+    p = sub.add_parser("set", help="修改一个设置")
+    p.add_argument("key")
+    p.add_argument("value")
+    p.set_defaults(func=cmd_set)
+    p = sub.add_parser("status", help="查看状态")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_status)
+    p = sub.add_parser("list-effects", help="列出特效")
+    p.set_defaults(func=cmd_list)
+    p = sub.add_parser("new-effect", help="新建可编辑特效")
+    p.add_argument("id")
+    p.add_argument("--name")
+    p.set_defaults(func=cmd_new_effect)
+    p = sub.add_parser("rescan", help="重新扫描特效目录")
+    p.set_defaults(func=cmd_rescan)
+    p = sub.add_parser("compile", help="编译 GLSL 为 .qsb")
+    p.add_argument("effect", nargs="?")
+    p.set_defaults(func=cmd_compile)
+    p = sub.add_parser("reload", help="重载特效")
+    p.set_defaults(func=cmd_reload)
+    p = sub.add_parser("edit", help="打开特效目录")
+    p.add_argument("effect", nargs="?")
+    p.set_defaults(func=cmd_edit)
+    p = sub.add_parser("doctor", help="自检")
+    p.set_defaults(func=cmd_doctor)
+    p = sub.add_parser("service", help="启动/停止后台")
+    p.add_argument("action", choices=["start", "stop", "restart", "status"])
+    p.set_defaults(func=cmd_service)
+
+    args = parser.parse_args(argv)
+    if not getattr(args, "func", None):
+        parser.print_help()
+        return 0
+    try:
+        return args.func(args)
+    except KeyboardInterrupt:
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())

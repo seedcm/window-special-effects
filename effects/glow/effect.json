@@ -1,0 +1,8 @@
+{
+  "id": "glow",
+  "name": "明亮",
+  "nameEn": "Glow",
+  "description": "沿边框流动的冷光扫过，安静但有存在感。",
+  "accent": "#f2f2f2",
+  "builtin": true
+}

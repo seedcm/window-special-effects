@@ -1,0 +1,388 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+
+ShellRoot {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME") || ""
+    readonly property string configDir: Quickshell.env("WINDOW_EFFECTS_CONFIG_DIR")
+        || ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/window-effects")
+    readonly property string effectsDir: configDir + "/effects"
+    readonly property string configPath: configDir + "/config.json"
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string statePath: runtimeDir + "/window-effects-state.json"
+    readonly property string keyPath: runtimeDir + "/window-effects-key.tick"
+    readonly property string helperPath: (Quickshell.env("WINDOW_EFFECTS_HOME")
+        || (home + "/.local/lib/window-effects")) + "/wse-audio"
+
+    property bool effectsEnabled: true
+    property string effect: "fire"
+    property string position: "border"
+    property real brightness: 1.0
+    property real clarity: 0.65
+    property real density: 1.0
+    property real effectOpacity: 0.9
+    property real thickness: 3.0
+    property real speed: 1.0
+    property int padding: 40
+    property int radius: -1
+    property int fps: 60
+    property bool fullscreen: false
+    property bool keyboard: true
+    property real keyGain: 0.8
+    property bool mic: false
+    property bool playback: false
+    property real audioGain: 1.0
+    property real smoothing: 0.7
+
+    property var winState: ({ active: false })
+    property bool settingsOpen: false
+    property real clock: 0
+    property int effectReload: 0
+    property bool configLoaded: false
+    property bool suppressConfigRead: false
+    property bool stateLoaded: false
+
+    readonly property var catalogEffect: catalog.find(effect)
+    readonly property bool effectsVisible: effectsEnabled && winState.active === true && !settingsOpen
+        && (fullscreen || !Number(winState.fullscreen || 0))
+    readonly property var edgeVector: {
+        switch (position) {
+        case "top": return Qt.vector4d(1, 0, 0, 0)
+        case "bottom": return Qt.vector4d(0, 0, 1, 0)
+        case "left": return Qt.vector4d(0, 0, 0, 1)
+        case "right": return Qt.vector4d(0, 1, 0, 0)
+        case "top-bottom": return Qt.vector4d(1, 0, 1, 0)
+        case "left-right": return Qt.vector4d(0, 1, 0, 1)
+        default: return Qt.vector4d(1, 1, 1, 1)
+        }
+    }
+    readonly property real effectSeed: {
+        var h = 0
+        for (var i = 0; i < effect.length; i++) h = (h * 31 + effect.charCodeAt(i)) % 1000
+        return h / 100
+    }
+
+    function screenFor(name) {
+        var screens = Quickshell.screens
+        for (var i = 0; i < screens.length; i++)
+            if (String(screens[i].name) === String(name || "")) return screens[i]
+        return screens.length ? screens[0] : null
+    }
+
+    function effectDir(id) {
+        return catalog.dirFor(id)
+    }
+
+    function findEffect(id) {
+        return catalog.find(id)
+    }
+
+    function reloadEffectsNow() {
+        catalog.reload()
+        effectReload++
+    }
+
+    readonly property var reactiveState: reactive
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
+
+    function setValue(key, value) {
+        if (key === "enabled") effectsEnabled = !!value
+        else if (key === "effect") { if (catalog.find(value)) effect = String(value) }
+        else if (key === "position") {
+            var ok = ["border", "top", "bottom", "left", "right", "top-bottom", "left-right"]
+            if (ok.indexOf(value) >= 0) position = String(value)
+        }
+        else if (key === "brightness") brightness = clamp(Number(value), 0, 3)
+        else if (key === "clarity") clarity = clamp(Number(value), 0, 1)
+        else if (key === "density") density = clamp(Number(value), 0.2, 3)
+        else if (key === "opacity") effectOpacity = clamp(Number(value), 0, 1)
+        else if (key === "thickness") thickness = clamp(Number(value), 1, 20)
+        else if (key === "speed") speed = clamp(Number(value), 0.1, 4)
+        else if (key === "padding") padding = Math.round(clamp(Number(value), 0, 96))
+        else if (key === "radius") radius = Math.round(clamp(Number(value), -1, 48))
+        else if (key === "fps") fps = Math.round(clamp(Number(value), 24, 144))
+        else if (key === "fullscreen") fullscreen = !!value
+        else if (key === "keyboard") keyboard = !!value
+        else if (key === "keyGain") keyGain = clamp(Number(value), 0, 2)
+        else if (key === "mic") mic = !!value
+        else if (key === "playback") playback = !!value
+        else if (key === "audioGain") audioGain = clamp(Number(value), 0, 3)
+        else if (key === "smoothing") smoothing = clamp(Number(value), 0, 0.98)
+        scheduleSave()
+    }
+
+    function configObject() {
+        return {
+            version: 1, enabled: effectsEnabled, effect: effect, position: position,
+            brightness: brightness, clarity: clarity, density: density,
+            opacity: effectOpacity, thickness: thickness, speed: speed,
+            padding: padding, radius: radius, fps: fps, fullscreen: fullscreen,
+            keyboard: keyboard, keyGain: keyGain, mic: mic, playback: playback,
+            audioGain: audioGain, smoothing: smoothing
+        }
+    }
+
+    function applyConfig(raw) {
+        var d
+        try { d = JSON.parse(raw) } catch (e) { console.log("window-effects: bad config: " + e); configLoaded = true; return }
+        if (!d || typeof d !== "object") { configLoaded = true; return }
+        if (d.enabled !== undefined) effectsEnabled = d.enabled !== false
+        if (d.effect !== undefined) effect = String(d.effect)
+        if (d.position !== undefined) position = String(d.position)
+        if (d.brightness !== undefined) brightness = clamp(Number(d.brightness), 0, 3)
+        if (d.clarity !== undefined) clarity = clamp(Number(d.clarity), 0, 1)
+        if (d.density !== undefined) density = clamp(Number(d.density), 0.2, 3)
+        if (d.opacity !== undefined) effectOpacity = clamp(Number(d.opacity), 0, 1)
+        if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
+        if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
+        if (d.padding !== undefined) padding = Math.round(clamp(Number(d.padding), 0, 96))
+        if (d.radius !== undefined) radius = Math.round(clamp(Number(d.radius), -1, 48))
+        if (d.fps !== undefined) fps = Math.round(clamp(Number(d.fps), 24, 144))
+        if (d.fullscreen !== undefined) fullscreen = !!d.fullscreen
+        if (d.keyboard !== undefined) keyboard = !!d.keyboard
+        if (d.keyGain !== undefined) keyGain = clamp(Number(d.keyGain), 0, 2)
+        if (d.mic !== undefined) mic = !!d.mic
+        if (d.playback !== undefined) playback = !!d.playback
+        if (d.audioGain !== undefined) audioGain = clamp(Number(d.audioGain), 0, 3)
+        if (d.smoothing !== undefined) smoothing = clamp(Number(d.smoothing), 0, 0.98)
+        configLoaded = true
+    }
+
+    function flushConfig() {
+        if (!configLoaded) return
+        suppressConfigRead = true
+        configFile.setText(JSON.stringify(configObject(), null, 2) + "\n")
+        saveGuard.restart()
+    }
+
+    function scheduleSave() {
+        if (!configLoaded || suppressConfigRead) return
+        saveTimer.restart()
+    }
+
+    function applyState(raw) {
+        var d
+        try { d = JSON.parse(raw) } catch (e) { return }
+        if (!d || typeof d !== "object") return
+        var next = {
+            active: d.active === true,
+            address: String(d.address || ""),
+            x: Number(d.x) || 0, y: Number(d.y) || 0,
+            w: Number(d.w) || 0, h: Number(d.h) || 0,
+            monitor: String(d.monitor || ""),
+            fullscreen: Number(d.fullscreen) || 0,
+            floating: d.floating === true,
+            class: String(d.class || ""),
+            title: String(d.title || ""),
+            border: Number(d.border) || 0,
+            rounding: Number(d.rounding) || 0
+        }
+        winState = next
+        lastStateAt = Date.now()
+        stateLoaded = true
+        if (next.active && (next.w <= 4 || next.h <= 4))
+            stateReprobe.restart()
+    }
+
+    function applyHyprctl(raw) {
+        var d
+        try { d = JSON.parse(raw) } catch (e) { return }
+        if (!d || !d.address) return
+        var screens = Quickshell.screens
+        var mon = screens.length ? screens[Math.min(Number(d.monitor) || 0, screens.length - 1)] : null
+        winState = {
+            active: true, address: String(d.address), x: Number(d.at && d.at[0]) || 0,
+            y: Number(d.at && d.at[1]) || 0, w: Number(d.size && d.size[0]) || 0,
+            h: Number(d.size && d.size[1]) || 0, monitor: mon ? String(mon.name) : "",
+            fullscreen: Number(d.fullscreen) || 0, floating: d.floating === true,
+            class: String(d.class || ""), title: String(d.title || ""), border: 2, rounding: 6
+        }
+        lastStateAt = Date.now()
+        stateLoaded = true
+    }
+
+    function probeActive() {
+        if (!activeProbe.running) activeProbe.running = true
+    }
+
+    function snapshot() {
+        return {
+            active: winState.active, enabled: effectsEnabled, effect: effect, position: position,
+            settingsOpen: settingsOpen, window: winState,
+            levels: { level: reactive.level, key: reactive.keyLevel, mic: reactive.micLevel,
+                      play: reactive.playLevel, bass: reactive.bass, mid: reactive.mid, treble: reactive.treble },
+            audioReady: reactive.audioReady
+        }
+    }
+
+    Theme { id: theme }
+    EffectCatalog { id: catalog; effectsDir: root.effectsDir; selectedId: root.effect }
+    Reactive {
+        id: reactive
+        keyboardOn: root.keyboard
+        micOn: root.mic
+        playbackOn: root.playback
+        keyGain: root.keyGain
+        audioGain: root.audioGain
+        smoothing: root.smoothing
+        helperPath: root.helperPath
+    }
+
+    EffectOverlay { app: root }
+
+    SettingsPanel { app: root; theme: theme; catalog: catalog }
+
+    Timer {
+        id: frameTimer
+        interval: 1000 / Math.max(24, root.fps)
+        repeat: true
+        running: root.effectsVisible || root.settingsOpen
+        onTriggered: {
+            var dt = interval / 1000
+            root.clock += dt
+            reactive.tick(dt)
+        }
+    }
+
+    Timer {
+        id: saveTimer
+        interval: 350
+        repeat: false
+        onTriggered: root.flushConfig()
+    }
+
+    Timer {
+        id: saveGuard
+        interval: 300
+        repeat: false
+        onTriggered: root.suppressConfigRead = false
+    }
+
+    FileView {
+        id: configFile
+        path: root.configPath
+        watchChanges: true
+        preload: true
+        atomicWrites: true
+        onFileChanged: if (!root.suppressConfigRead) reload()
+        onLoaded: if (!root.suppressConfigRead) root.applyConfig(text())
+        onLoadFailed: {
+            root.configLoaded = true
+            root.flushConfig()
+        }
+    }
+
+    FileView {
+        id: stateFile
+        path: root.statePath
+        watchChanges: true
+        preload: true
+        onFileChanged: reload()
+        onLoaded: root.applyState(text())
+        onLoadFailed: root.probeActive()
+    }
+
+    FileView {
+        id: keyFile
+        path: root.keyPath
+        watchChanges: true
+        onFileChanged: { reactive.keyPulse(); reload() }
+    }
+
+    Process {
+        id: activeProbe
+        command: ["hyprctl", "activewindow", "-j"]
+        running: false
+        stdout: StdioCollector { waitForEnd: true; onStreamFinished: root.applyHyprctl(text) }
+    }
+
+    Timer {
+        id: stateReprobe
+        interval: 180
+        repeat: false
+        onTriggered: root.probeActive()
+    }
+
+    Timer {
+        interval: 700
+        running: root.configLoaded && !root.stateLoaded
+        repeat: false
+        onTriggered: root.probeActive()
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            var names = ["activewindow", "activewindowv2", "openwindow", "closewindow",
+                         "movewindow", "fullscreen", "workspace", "focusedmon"]
+            if (names.indexOf(event.name) >= 0 && Date.now() - root.lastStateAt > 1400)
+                root.probeActive()
+        }
+    }
+
+    Connections {
+        target: catalog
+        function onEffectsChanged() {
+            if (catalog.effects.length > 0 && !catalog.find(root.effect))
+                root.effect = catalog.effects[0].id
+        }
+    }
+
+    property double lastStateAt: 0
+
+    IpcHandler {
+        target: "effects"
+
+        function ping(): string { return "pong" }
+
+        function toggle(): string {
+            root.setValue("enabled", !root.effectsEnabled)
+            return root.effectsEnabled ? "on" : "off"
+        }
+
+        function setEnabled(value: bool): string {
+            root.setValue("enabled",
+                value === true || value === "true" || value === "on" || value === "1")
+            return root.effectsEnabled ? "on" : "off"
+        }
+
+        function setEffect(id: string): string {
+            root.setValue("effect", String(id))
+            return root.effect
+        }
+
+        function nextEffect(): string {
+            var list = catalog.effects
+            if (list.length === 0) return ""
+            var idx = 0
+            for (var i = 0; i < list.length; i++) if (list[i].id === root.effect) idx = i
+            root.setValue("effect", list[(idx + 1) % list.length].id)
+            return root.effect
+        }
+
+        function openSettings(): string { root.settingsOpen = true; return "ok" }
+        function closeSettings(): string { root.settingsOpen = false; return "ok" }
+
+        function set(key: string, value: string): string {
+            var k = String(key)
+            var b = value === true || value === "true" || value === "on" || value === "1"
+            if (k === "enabled" || k === "fullscreen" || k === "keyboard" || k === "mic" || k === "playback")
+                root.setValue(k, b)
+            else if (k === "brightness" || k === "clarity" || k === "density" || k === "opacity"
+                     || k === "thickness" || k === "speed" || k === "padding" || k === "radius"
+                     || k === "fps" || k === "keyGain" || k === "audioGain" || k === "smoothing")
+                root.setValue(k, Number(value))
+            else
+                root.setValue(k, String(value))
+            return JSON.stringify(root.configObject())
+        }
+
+        function getState(): string { return JSON.stringify(root.snapshot()) }
+        function reloadConfig(): string { configFile.reload(); return "ok" }
+        function reloadEffects(): string { catalog.reload(); root.effectReload++; return "ok" }
+    }
+}
