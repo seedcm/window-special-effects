@@ -354,8 +354,16 @@ PanelWindow {
                                     WseColor {
                                         width: parent.width
                                         theme: panel.theme
-                                        value: panel.app.effectColor
+                                        value: panel.app.activeColor
                                         onPicked: function(c) { panel.app.setValue("color", String(c)) }
+                                    }
+                                    WseToggle {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        label: "随机颜色"
+                                        hint: "启动后由应用接管，约每 6–13 秒平滑切换；手动选色会退出随机。"
+                                        checked: panel.app.randomColor
+                                        onToggled: function(value) { panel.app.setValue("randomColor", value) }
                                     }
                                 }
 
@@ -656,7 +664,7 @@ PanelWindow {
                                             clarity: panel.app.clarity
                                             density: panel.app.effectiveDensity
                                             effectOpacity: panel.app.effectOpacity
-                                            accent: panel.app.effectColor
+                                            accent: panel.app.activeColor
                                             breathing: panel.app.breathing
                                             breathDepth: panel.app.breathDepth
                                             breathSpeed: panel.app.effectiveBreathSpeed

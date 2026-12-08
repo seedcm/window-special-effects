@@ -71,7 +71,7 @@ Item {
             clarity: overlay.app.clarity
             density: overlay.app.effectiveDensity
             effectOpacity: overlay.app.effectOpacity
-            accent: overlay.app.effectColor
+            accent: overlay.app.activeColor
             breathing: overlay.app.breathing
             breathDepth: overlay.app.breathDepth
             breathSpeed: overlay.app.effectiveBreathSpeed

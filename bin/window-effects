@@ -37,6 +37,7 @@ DEFAULTS = {
     "density": 1.0,
     "opacity": 0.9,
     "color": "#f2f2f2",
+    "randomColor": False,
     "breathing": True,
     "breathDepth": 0.55,
     "breathSpeed": 1.0,
@@ -63,6 +64,7 @@ SETTABLE = {
     "density": ("float", 0.2, 3.0),
     "opacity": ("float", 0.0, 1.0),
     "color": ("color", None, None),
+    "randomColor": ("bool", None, None),
     "breathing": ("bool", None, None),
     "breathDepth": ("float", 0.0, 1.0),
     "breathSpeed": ("float", 0.2, 3.0),
@@ -427,6 +429,8 @@ def cmd_set(args) -> int:
         print(f"window-effects: {exc}", file=sys.stderr)
         return 2
     cfg[args.key] = value
+    if args.key == "color":
+        cfg["randomColor"] = False
     save_config(cfg)
     if running():
         ipc("reloadConfig")
@@ -458,7 +462,9 @@ def cmd_status(args) -> int:
     print(f"运行：{'是' if is_running else '否'}")
     print(f"特效：{'开' if cfg.get('enabled') else '关'}  {cfg.get('effect')}  {POSITIONS.get(cfg.get('position'), cfg.get('position'))}")
     print(f"亮度 {cfg.get('brightness')}  清晰度 {cfg.get('clarity')}  密集度 {cfg.get('density')}  透明度 {cfg.get('opacity')}")
-    print(f"颜色 {cfg.get('color', '#f2f2f2')}  呼吸 {'开' if cfg.get('breathing', True) else '关'}  "
+    shown_color = (state.get("activeColor") if isinstance(state, dict) else None) or cfg.get("color", "#f2f2f2")
+    print(f"颜色 {shown_color}  随机颜色 {'开' if cfg.get('randomColor', False) else '关'}  "
+          f"呼吸 {'开' if cfg.get('breathing', True) else '关'}  "
           f"深度 {cfg.get('breathDepth', 0.55)}  空闲 {cfg.get('idleDelay', 2.2)}s  "
           f"渲染 {cfg.get('renderer', 'gpu')}  运动 {cfg.get('motion', 'cw')}  "
           f"自适应 {'开' if cfg.get('adaptive', True) else '关'}")

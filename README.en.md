@@ -14,7 +14,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - **Low usage**: 30 fps by default; with breathing off the frame timer stops after the idle delay (0%). With breathing on it keeps a low-rate 8 fps pulse (~1%).
 - Edges: all four, single edge, or opposite pairs; screen reserved areas are handled.
 - Brightness, clarity, density, opacity, edge width, glow extent, speed, FPS, fullscreen, idle pause.
-- **Custom color**: 8 presets, a random-color button and a HEX field, applied to the sweep, halo and border.
+- **Custom color**: 8 presets, a HEX field and a random-color mode. When enabled it takes over after startup and smoothly changes every 6–13 s; manually picking a color exits random mode.
 - **Breathing**: on/off with adjustable depth and speed; changes glow intensity/reach, not window geometry.
 - **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
@@ -87,7 +87,7 @@ The installer copies the runtime, installs the CLI and GPU launcher, seeds the G
     window-effects reload
     window-effects doctor
 
-Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, backlightMin, thickness, speed, padding, fps, fullscreen, idlePause.
+Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, randomColor, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, backlightMin, thickness, speed, padding, fps, fullscreen, idlePause.
 
 ## GPU
 

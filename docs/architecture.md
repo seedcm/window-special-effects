@@ -73,6 +73,7 @@ PanelWindow 的关键属性：
 ## 颜色、呼吸、运动和粗边框
 
 - effectColor（#RRGGBB）通过 uAccent 进入着色器；设置面板提供 8 个预设和 HEX 输入。
+- randomColor 模式：QML 每 6–13 秒随机生成一个高饱和色，用 1.8 秒 InOutCubic 动画把 animatedColor 过渡到新色；activeColor 在随机模式使用 animatedColor，否则使用手动 effectColor。手动选色会关闭 randomColor 并定格当前动画色。
 - motion 通过 uMotion 进入着色器：0 顺时针、1 逆时针、2..5 向左/右/上/下汇聚；逆时针反转角相位，汇聚模式用轴向能量和向目标边移动的波。
 - 呼吸使用 uBreathDepth / uBreathSpeed：深度 0 表示关闭，速度控制周期；只调制光晕 alpha 和 halo 半径，不改变表面几何。
 - 呼吸开启且空闲时，帧定时器从 30fps 降到 8fps，而不是完全停止；这样仍能看到明暗变化，同时把空闲 CPU 控制在约 1%。

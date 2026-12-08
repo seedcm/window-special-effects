@@ -15,7 +15,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **位置**：四边、仅顶部/底部/左侧/右侧、上下、左右；已处理顶栏/侧栏的 reserved 偏移。
 - **参数**：亮度、清晰度、密集度、透明度、边框宽度、光晕范围、速度、帧率、全屏显示、空闲暂停。
 - **运动**：顺时针 / 逆时针 / 向左 / 向右 / 向上 / 向下。
-- **自定义颜色**：8 个预设色、随机颜色按钮和 HEX 输入，直接作用到扫光、光晕和边框。
+- **自定义颜色**：8 个预设色、HEX 输入，以及“随机颜色”模式；开启后应用接管，约每 6–13 秒平滑切换，手动选色会退出随机。
 - **呼吸**：可开关，深度和速度可调，只改变光晕强度/范围，不改变窗口几何。
 - **自定义空闲时间**：0.5–15 秒可选，到点停帧；呼吸开启时保留低速呼吸。
 - **GPU / CPU 渲染**：设置里可切换；GPU 默认独显，CPU 使用 Mesa llvmpipe 软件 OpenGL。
@@ -112,7 +112,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
     window-effects edit             # 打开特效目录
     window-effects doctor           # 自检
 
-设置键：enabled、effect、position、brightness、clarity、density、opacity、color、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、adaptive、systemTakeover、backlightMin、thickness、speed、padding、fps、fullscreen、idlePause。
+设置键：enabled、effect、position、brightness、clarity、density、opacity、color、randomColor、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、adaptive、systemTakeover、backlightMin、thickness、speed、padding、fps、fullscreen、idlePause。
 
 ### 设置面板
 
@@ -123,7 +123,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 ![系统亮度接管](docs/screenshots/settings-system.jpg)
 
 - **基础**：启用、位置、亮度、清晰度、密集度、透明度。
-- **颜色**：8 个预设色块、随机颜色按钮 + HEX 输入，实时作用到扫光和光晕。
+- **颜色**：8 个预设色块、HEX 输入和随机颜色模式。随机模式启动后由应用接管，颜色平滑过渡；手动选色会关闭随机。
 - **形态**：边框宽度、光晕范围、速度、帧率、全屏显示、空闲暂停。
 - **呼吸**：开关、深度、速度。
 - **空闲暂停时间**：0.5–15 秒；到点停帧，切换焦点或修改设置时恢复；呼吸开启时保留 8fps 低速呼吸。

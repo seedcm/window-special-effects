@@ -26,6 +26,9 @@ ShellRoot {
     property real density: 1.0
     property real effectOpacity: 0.9
     property string effectColor: "#f2f2f2"
+    property bool randomColor: false
+    property color animatedColor: "#f2f2f2"
+    readonly property color activeColor: randomColor ? animatedColor : effectColor
     property bool breathing: true
     property real breathDepth: 0.55
     property real breathSpeed: 1.0
@@ -119,6 +122,16 @@ ShellRoot {
         effectReload++
     }
 
+    function pickRandomColor() {
+        var c = Qt.hsla(Math.random(), 0.55 + Math.random() * 0.25,
+                         0.50 + Math.random() * 0.15, 1)
+        randomColorAnim.stop()
+        randomColorAnim.from = animatedColor
+        randomColorAnim.to = c
+        randomColorAnim.start()
+        randomColorTimer.interval = 6000 + Math.floor(Math.random() * 7000)
+    }
+
     function markActive() {
         recentlyActive = true
         activityTimer.restart()
@@ -191,7 +204,25 @@ ShellRoot {
             if (/^#?[0-9a-fA-F]{6}$/.test(c)) {
                 c = c.charAt(0) === "#" ? c : "#" + c
                 effectColor = c.toLowerCase()
+                randomColor = false
+                randomColorAnim.stop()
+                animatedColor = effectColor
             }
+        }
+        else if (key === "randomColor") {
+            if (!!value) {
+                randomColor = true
+                animatedColor = effectColor
+                randomColorTimer.interval = 1000
+                randomColorTimer.restart()
+            } else {
+                effectColor = String(animatedColor).toLowerCase()
+                randomColor = false
+                randomColorAnim.stop()
+            }
+            markActive()
+            scheduleSave()
+            return
         }
         else if (key === "breathing") breathing = !!value
         else if (key === "breathDepth") breathDepth = clamp(Number(value), 0, 1)
@@ -237,7 +268,8 @@ ShellRoot {
         return {
             version: 1, enabled: effectsEnabled, effect: effect, position: position,
             brightness: brightness, clarity: clarity, density: density,
-            opacity: effectOpacity, color: effectColor, breathing: breathing,
+            opacity: effectOpacity, color: effectColor, randomColor: randomColor,
+            breathing: breathing,
             breathDepth: breathDepth, breathSpeed: breathSpeed, idleDelay: idleDelay,
             renderer: renderer, motion: motion, adaptive: adaptive,
             systemTakeover: systemTakeover, backlightMin: backlightMin,
@@ -262,6 +294,7 @@ ShellRoot {
             if (/^#?[0-9a-fA-F]{6}$/.test(cc))
                 effectColor = (cc.charAt(0) === "#" ? cc : "#" + cc).toLowerCase()
         }
+        if (d.randomColor !== undefined) randomColor = !!d.randomColor
         if (d.breathing !== undefined) breathing = !!d.breathing
         if (d.breathDepth !== undefined) breathDepth = clamp(Number(d.breathDepth), 0, 1)
         if (d.breathSpeed !== undefined) breathSpeed = clamp(Number(d.breathSpeed), 0.2, 3)
@@ -390,7 +423,8 @@ ShellRoot {
             active: winState.active, enabled: effectsEnabled, effect: effect, position: position,
             settingsOpen: settingsOpen, reveal: effectReveal, idlePause: idlePause,
             recentlyActive: recentlyActive, frameRunning: frameTimer.running, window: winState,
-            adaptive: adaptive, metrics: metrics,
+            adaptive: adaptive, metrics: metrics, randomColor: randomColor,
+            activeColor: String(activeColor),
             effective: { density: effectiveDensity, speed: effectiveSpeed,
                          brightness: effectiveBrightness,
                          breathSpeed: effectiveBreathSpeed },
@@ -436,6 +470,18 @@ ShellRoot {
         }
     }
 
+    onRandomColorChanged: {
+        if (randomColor) {
+            animatedColor = effectColor
+            randomColorTimer.interval = 1000
+            randomColorTimer.restart()
+        } else {
+            randomColorAnim.stop()
+            animatedColor = effectColor
+        }
+        markActive()
+    }
+
     onAdaptiveChanged: {
         if (!adaptive && !systemTakeover) {
             smoothCoreRatio = 0
@@ -475,7 +521,8 @@ ShellRoot {
         running: root.settingsOpen
             || (root.effectsVisible
                 && (!root.idlePause || root.recentlyActive || revealAnim.running
-                    || root.breathing || adaptiveSmoother.running))
+                    || root.breathing || adaptiveSmoother.running
+                    || randomColorAnim.running))
         onTriggered: {
             if (root.effectsVisible && root.effectReveal < 0.999
                 && !revealAnim.running && !revealTimer.running)
@@ -495,6 +542,22 @@ ShellRoot {
         id: rendererRestart
         command: ["systemctl", "--user", "restart", "window-effects.service"]
         running: false
+    }
+
+    Timer {
+        id: randomColorTimer
+        interval: 1000
+        repeat: true
+        running: root.randomColor
+        onTriggered: root.pickRandomColor()
+    }
+
+    ColorAnimation {
+        id: randomColorAnim
+        target: root
+        property: "animatedColor"
+        duration: 1800
+        easing.type: Easing.InOutCubic
     }
 
     Timer {
@@ -686,7 +749,8 @@ ShellRoot {
             var k = String(key)
             var b = value === true || value === "true" || value === "on" || value === "1"
             if (k === "enabled" || k === "fullscreen" || k === "idlePause"
-                || k === "breathing" || k === "adaptive" || k === "systemTakeover")
+                || k === "breathing" || k === "adaptive" || k === "systemTakeover"
+                || k === "randomColor")
                 root.setValue(k, b)
             else if (k === "renderer")
                 root.setValue(k, String(value))

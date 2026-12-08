@@ -37,7 +37,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_defaults_exist(self):
         for key in ("enabled", "effect", "position", "brightness", "clarity",
-                    "density", "opacity", "color", "breathing", "breathDepth",
+                    "density", "opacity", "color", "randomColor", "breathing", "breathDepth",
                     "breathSpeed", "idleDelay", "renderer", "motion", "adaptive",
                     "systemTakeover", "backlightMin", "thickness", "speed",
                     "padding", "fps", "idlePause"):

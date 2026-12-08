@@ -22,5 +22,6 @@
   "motion": "cw",
   "adaptive": true,
   "systemTakeover": false,
-  "backlightMin": 20
+  "backlightMin": 20,
+  "randomColor": false
 }
