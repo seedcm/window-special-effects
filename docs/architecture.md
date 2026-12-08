@@ -111,9 +111,10 @@ Quickshell 通过 FileView 直接监听 runtime/system-fps-show/state.json，不
 - display.refresh_hz：显示器刷新率，用于展示。
 - generated_at：超过 5 秒未更新则视为不可用，保护系数回到 1。
 - fps.source：探针或 MangoHud 来源。
-- cpu.process_percent / cpu.temperature_c：焦点进程 CPU 负荷与封装温度。
-- gpu.process_percent 或 gpu.system_percent / gpu.global_temperature_c：GPU 负荷与温度；进程级不可用时取设备级。
-- memory.system_percent：整机内存占用。
+- dataMode：focus/global，决定使用哪一组字段，二者互斥。
+- 焦点行模式：cpu.process_percent、gpu.process_percent、memory.process_percent，以及焦点 FPS。
+- 整机行模式：cpu.system_percent、gpu.system_percent/global_percent、memory.system_percent；整机行没有焦点 FPS。
+- 两种模式二选一；温度是设备级读数，两种模式都会使用。
 
 所有映射都必须同时满足 systemTakeover：
 

@@ -39,7 +39,7 @@ class ConfigTest(unittest.TestCase):
         for key in ("enabled", "effect", "position", "brightness", "clarity",
                     "density", "opacity", "color", "randomColor", "breathing", "breathDepth",
                     "breathSpeed", "idleDelay", "renderer", "motion", "adaptive",
-                    "systemTakeover", "brightnessTakeover", "fpsFollow", "fpsTarget", "takeoverMin", "thickness", "speed",
+                    "systemTakeover", "brightnessTakeover", "fpsFollow", "fpsTarget", "dataMode", "takeoverMin", "thickness", "speed",
                     "padding", "fps", "idlePause"):
             self.assertIn(key, wse.DEFAULTS)
 
@@ -51,8 +51,11 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(wse.parse_value("color", "ff7a9c"), "#ff7a9c")
         self.assertEqual(wse.parse_value("renderer", "cpu"), "cpu")
         self.assertEqual(wse.parse_value("motion", "ccw"), "ccw")
+        self.assertEqual(wse.parse_value("dataMode", "global"), "global")
         with self.assertRaises(ValueError):
             wse.parse_value("motion", "sideways")
+        with self.assertRaises(ValueError):
+            wse.parse_value("dataMode", "both")
         with self.assertRaises(ValueError):
             wse.parse_value("renderer", "software")
         with self.assertRaises(ValueError):

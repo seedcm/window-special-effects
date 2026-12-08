@@ -16,12 +16,12 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **参数**：亮度、清晰度、密集度、透明度、边框宽度、光晕范围、速度、帧率、全屏显示、空闲暂停。
 - **运动**：顺时针 / 逆时针 / 向左 / 向右 / 向上 / 向下。
 - **自定义颜色**：8 个预设色、HEX 输入；系统接管下的“随机颜色”子项会约每 6–13 秒平滑切换，手动选色会关闭随机。
-- **system-fps-show 联动**：读取焦点窗口的 CPU 占用/温度、GPU 占用/温度、内存占用和实时 FPS；分别调节速度、亮度、热降载、密度压力和低帧保护。数据不可用时回退到本地进程采样。
+- **system-fps-show 联动**：数据源二选一——焦点行（进程 CPU/GPU/内存 + FPS）或整机行（系统 CPU/GPU/内存，无 FPS），二者不能同时启用；分别调节速度、亮度、热降载、密度压力和低帧保护。数据不可用时回退到本地进程采样。
 - **呼吸**：可开关，深度和速度可调，只改变光晕强度/范围，不改变窗口几何。
 - **自定义空闲时间**：0.5–15 秒可选，到点停帧；呼吸开启时保留低速呼吸。
 - **GPU / CPU 渲染**：设置里可切换；GPU 默认独显，CPU 使用 Mesa llvmpipe 软件 OpenGL。
 - **运动方向**：顺时针、逆时针，或把亮部向左/右/上/下汇聚。
-- **系统接管总开关**：开启后统一管理 CPU/GPU 自适应、温度/内存降载、随机颜色、动画亮度接管和 system-fps-show 的 FPS 保护；关闭后全部使用手动颜色、密集度、速度、亮度和呼吸速度。呼吸速度始终使用手动值，不随负载变化。各项变化约 0.7 秒平滑过渡，设置和 CLI 显示实时值。
+- **系统接管总开关**：开启后统一管理 CPU/GPU 自适应、温度/内存降载、随机颜色、动画亮度接管和 system-fps-show 的 FPS 保护；数据源可选焦点行或整机行。关闭后全部使用手动颜色、密集度、速度、亮度和呼吸速度。呼吸速度始终使用手动值，不随负载变化。
 - **系统圆角**：不再提供圆角设置，直接使用 Hyprland 的 decoration:rounding。
 - **设置面板**：左侧固定实时预览，右侧参数滚动；系统接管（CPU/GPU、随机颜色、亮度接管）统一在总开关下。
 - **快捷键和 CLI**：Super+Alt+W 开关，D 设置，0 关闭。
@@ -111,7 +111,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
     window-effects edit             # 打开特效目录
     window-effects doctor           # 自检
 
-设置键：enabled、effect、position、brightness、clarity、density、opacity、color、randomColor、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、adaptive、systemTakeover、brightnessTakeover、fpsFollow、fpsTarget、takeoverMin、thickness、speed、padding、fps、fullscreen、idlePause。
+设置键：enabled、effect、position、brightness、clarity、density、opacity、color、randomColor、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、adaptive、systemTakeover、brightnessTakeover、fpsFollow、fpsTarget、dataMode、takeoverMin、thickness、speed、padding、fps、fullscreen、idlePause。
 
 ### 设置面板
 
@@ -125,7 +125,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **呼吸**：开关、深度、速度。
 - **空闲暂停时间**：0.5–15 秒；到点停帧，切换焦点或修改设置时恢复；呼吸开启时保留 8fps 低速呼吸。
 - **运动**：顺时针、逆时针、向左、向右、向上、向下；后四项把亮部向对应边汇聚。
-- **系统接管**：总开关下包含“跟随 CPU/GPU 负载”“随机颜色”“按负载接管动画亮度”三个子项；关闭总开关后子项失效，全部使用手动参数。
+- **系统接管**：总开关下先选择“焦点行 / 整机行”数据源（二选一），再包含“跟随 CPU/GPU 负载”“随机颜色”“按负载接管动画亮度”“跟随 FPS”子项；关闭总开关后子项失效，全部使用手动参数。
   - 跟随 CPU/GPU：核心数→密集度，CPU→速度，GPU→亮度。
   - 随机颜色：启动后接管颜色并平滑切换；手动选色会关闭该子项。
   - 亮度接管：CPU/GPU 最大负荷驱动动画亮度，最低值可调，上限 3.0。

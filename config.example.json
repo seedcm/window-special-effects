@@ -26,5 +26,6 @@
   "takeoverMin": 1.0,
   "brightnessTakeover": false,
   "fpsFollow": true,
-  "fpsTarget": 60
+  "fpsTarget": 60,
+  "dataMode": "focus"
 }

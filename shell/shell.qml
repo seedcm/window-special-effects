@@ -30,10 +30,14 @@ ShellRoot {
     property bool systemTakeover: true
     property bool fpsFollow: true
     property int fpsTarget: 60
+    property string dataMode: "focus"
     property var fpsInfo: ({ available: false, stateAvailable: false, value: 0,
-                            frametime: 0, cpu: 0, cpuAvailable: false, cpuTemp: 0,
-                            gpu: 0, gpuAvailable: false, gpuTemp: 0, mem: 0,
-                            source: "", refresh: 0, windowClass: "", generatedAt: 0 })
+                            frametime: 0, focusCpu: 0, focusCpuAvailable: false,
+                            focusGpu: 0, focusGpuAvailable: false, focusMem: 0,
+                            globalCpu: 0, globalCpuAvailable: false,
+                            globalGpu: 0, globalGpuAvailable: false, globalMem: 0,
+                            cpuTemp: 0, gpuTemp: 0, source: "", refresh: 0,
+                            windowClass: "", generatedAt: 0 })
     readonly property color activeColor: randomColorActive ? animatedColor : effectColor
     property bool breathing: true
     property real breathDepth: 0.55
@@ -77,20 +81,32 @@ ShellRoot {
     readonly property bool randomColorActive: systemTakeover && randomColor
     readonly property bool brightnessTakeoverActive: systemTakeover && brightnessTakeover
     readonly property bool systemMetricsActive: systemTakeover && (adaptive || brightnessTakeover)
-    readonly property bool fpsFollowActive: systemTakeover && fpsFollow
+    readonly property bool focusDataMode: dataMode === "focus"
+    readonly property bool fpsFollowActive: systemTakeover && fpsFollow && focusDataMode
     readonly property real fpsRatioTarget: fpsFollowActive && fpsInfo.available
         ? Math.max(0, Math.min(1, Number(fpsInfo.value) / Math.max(1, fpsTarget)))
         : 1.0
-    readonly property real sourceCpuRatio: fpsInfo.stateAvailable && fpsInfo.cpuAvailable
-        ? Math.max(0, Math.min(1, Number(fpsInfo.cpu) / 100.0)) : metricCpuRatio
-    readonly property real sourceGpuRatio: fpsInfo.stateAvailable && fpsInfo.gpuAvailable
-        ? Math.max(0, Math.min(1, Number(fpsInfo.gpu) / 100.0)) : metricGpuRatio
+    readonly property real sourceCpuPercent: focusDataMode
+        ? (fpsInfo.stateAvailable && fpsInfo.focusCpuAvailable
+            ? Number(fpsInfo.focusCpu) : Number(metrics.cpu) || 0)
+        : (fpsInfo.stateAvailable && fpsInfo.globalCpuAvailable ? Number(fpsInfo.globalCpu) : 0)
+    readonly property real sourceGpuPercent: focusDataMode
+        ? (fpsInfo.stateAvailable && fpsInfo.focusGpuAvailable
+            ? Number(fpsInfo.focusGpu) : Number(metrics.gpu) || 0)
+        : (fpsInfo.stateAvailable && fpsInfo.globalGpuAvailable ? Number(fpsInfo.globalGpu) : 0)
+    readonly property real sourceMemPercent: focusDataMode
+        ? (fpsInfo.stateAvailable ? Number(fpsInfo.focusMem) || 0 : 0)
+        : (fpsInfo.stateAvailable ? Number(fpsInfo.globalMem) || 0 : 0)
+    readonly property real sourceCpuRatio: Math.max(0, Math.min(1, sourceCpuPercent / 100.0))
+    readonly property real sourceGpuRatio: Math.max(0, Math.min(1, sourceGpuPercent / 100.0))
+    readonly property real sourceCoreRatio: focusDataMode
+        ? metricCoreRatio : Math.max(0, Math.min(1, Number(fpsInfo.globalCpu) / 100.0 || 0))
     readonly property real cpuThermal: fpsInfo.stateAvailable && Number(fpsInfo.cpuTemp) > 0
         ? Math.max(0, Math.min(1, (Number(fpsInfo.cpuTemp) - 75.0) / 20.0)) : 0
     readonly property real gpuThermal: fpsInfo.stateAvailable && Number(fpsInfo.gpuTemp) > 0
         ? Math.max(0, Math.min(1, (Number(fpsInfo.gpuTemp) - 75.0) / 20.0)) : 0
-    readonly property real memoryPressure: fpsInfo.stateAvailable && Number(fpsInfo.mem) > 0
-        ? Math.max(0, Math.min(1, (Number(fpsInfo.mem) - 80.0) / 15.0)) : 0
+    readonly property real memoryPressure: fpsInfo.stateAvailable && sourceMemPercent > 0
+        ? Math.max(0, Math.min(1, (sourceMemPercent - 80.0) / 15.0)) : 0
     readonly property real metricCoreRatio: Math.max(0, Math.min(1, Number(metrics.coreRatio) || 0))
     readonly property real metricCpuRatio: Math.max(0, Math.min(1, Number(metrics.cpuRatio) || 0))
     readonly property real metricGpuRatio: Math.max(0, Math.min(1, Number(metrics.gpuRatio) || 0))
@@ -185,11 +201,11 @@ ShellRoot {
         var m = d.memory || ({})
         var generated = Number(d.generated_at) || 0
         var fresh = generated <= 0 || (Date.now() / 1000 - generated < 5)
-        var cpuRaw = c.process_percent
-        if (cpuRaw === null || cpuRaw === undefined) cpuRaw = c.system_percent
-        var gpuRaw = g.process_percent
-        if (gpuRaw === null || gpuRaw === undefined) gpuRaw = g.system_percent
-        if (gpuRaw === null || gpuRaw === undefined) gpuRaw = g.global_percent
+        var focusCpuRaw = c.process_percent
+        var globalCpuRaw = c.system_percent
+        var focusGpuRaw = g.process_percent
+        var globalGpuRaw = g.system_percent
+        if (globalGpuRaw === null || globalGpuRaw === undefined) globalGpuRaw = g.global_percent
         var gpuTemp = g.global_temperature_c
         if (gpuTemp === null || gpuTemp === undefined) gpuTemp = g.temperature_c
         fpsInfo = {
@@ -197,13 +213,18 @@ ShellRoot {
             stateAvailable: fresh,
             value: Number(f.value) || 0,
             frametime: Number(f.frametime_ms) || 0,
-            cpu: Number(cpuRaw) || 0,
-            cpuAvailable: cpuRaw !== null && cpuRaw !== undefined,
+            focusCpu: Number(focusCpuRaw) || 0,
+            focusCpuAvailable: focusCpuRaw !== null && focusCpuRaw !== undefined,
+            focusGpu: Number(focusGpuRaw) || 0,
+            focusGpuAvailable: focusGpuRaw !== null && focusGpuRaw !== undefined,
+            focusMem: Number(m.process_percent) || 0,
+            globalCpu: Number(globalCpuRaw) || 0,
+            globalCpuAvailable: globalCpuRaw !== null && globalCpuRaw !== undefined,
+            globalGpu: Number(globalGpuRaw) || 0,
+            globalGpuAvailable: globalGpuRaw !== null && globalGpuRaw !== undefined,
+            globalMem: Number(m.system_percent) || 0,
             cpuTemp: Number(c.temperature_c) || 0,
-            gpu: Number(gpuRaw) || 0,
-            gpuAvailable: gpuRaw !== null && gpuRaw !== undefined,
             gpuTemp: Number(gpuTemp) || 0,
-            mem: Number(m.system_percent) || 0,
             source: String(f.source || ""),
             refresh: Number(d.display && d.display.refresh_hz) || 0,
             windowClass: String(d.window && d.window.class || ""),
@@ -213,9 +234,12 @@ ShellRoot {
 
     function clearFpsState() {
         fpsInfo = { available: false, stateAvailable: false, value: 0,
-                    frametime: 0, cpu: 0, cpuAvailable: false, cpuTemp: 0,
-                    gpu: 0, gpuAvailable: false, gpuTemp: 0, mem: 0,
-                    source: "", refresh: 0, windowClass: "", generatedAt: 0 }
+                    frametime: 0, focusCpu: 0, focusCpuAvailable: false,
+                    focusGpu: 0, focusGpuAvailable: false, focusMem: 0,
+                    globalCpu: 0, globalCpuAvailable: false,
+                    globalGpu: 0, globalGpuAvailable: false, globalMem: 0,
+                    cpuTemp: 0, gpuTemp: 0, source: "", refresh: 0,
+                    windowClass: "", generatedAt: 0 }
     }
 
     function applyMetrics(raw) {
@@ -297,6 +321,9 @@ ShellRoot {
             scheduleSave()
             return
         }
+        else if (key === "dataMode") {
+            if (value === "focus" || value === "global") dataMode = String(value)
+        }
         else if (key === "fpsFollow") fpsFollow = !!value
         else if (key === "fpsTarget") fpsTarget = Math.round(clamp(Number(value), 30, 240))
         else if (key === "brightnessTakeover") {
@@ -337,7 +364,8 @@ ShellRoot {
             breathDepth: breathDepth, breathSpeed: breathSpeed, idleDelay: idleDelay,
             renderer: renderer, motion: motion, adaptive: adaptive,
             systemTakeover: systemTakeover, brightnessTakeover: brightnessTakeover,
-            fpsFollow: fpsFollow, fpsTarget: fpsTarget, takeoverMin: takeoverMin,
+            fpsFollow: fpsFollow, fpsTarget: fpsTarget, dataMode: dataMode,
+            takeoverMin: takeoverMin,
             thickness: thickness, speed: speed,
             padding: padding, fps: fps, fullscreen: fullscreen, idlePause: idlePause
         }
@@ -378,6 +406,7 @@ ShellRoot {
         }
         if (d.fpsFollow !== undefined) fpsFollow = !!d.fpsFollow
         if (d.fpsTarget !== undefined) fpsTarget = Math.round(clamp(Number(d.fpsTarget), 30, 240))
+        if (d.dataMode === "focus" || d.dataMode === "global") dataMode = d.dataMode
         if (d.takeoverMin !== undefined) takeoverMin = clamp(Number(d.takeoverMin), 0, 3)
         if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
         if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
@@ -499,12 +528,15 @@ ShellRoot {
             recentlyActive: recentlyActive, frameRunning: frameTimer.running, window: winState,
             adaptive: adaptive, metrics: metrics, randomColor: randomColor,
             systemTakeover: systemTakeover, brightnessTakeover: brightnessTakeover,
-            fpsFollow: fpsFollow, fpsTarget: fpsTarget,
+            fpsFollow: fpsFollow, fpsTarget: fpsTarget, dataMode: dataMode,
             fps: { available: fpsInfo.available, stateAvailable: fpsInfo.stateAvailable,
                    value: fpsInfo.value, target: fpsTarget, ratio: fpsRatioTarget,
-                   cpu: fpsInfo.cpu, cpuAvailable: fpsInfo.cpuAvailable, cpuTemp: fpsInfo.cpuTemp,
-                   gpu: fpsInfo.gpu, gpuAvailable: fpsInfo.gpuAvailable, gpuTemp: fpsInfo.gpuTemp,
-                   mem: fpsInfo.mem, source: fpsInfo.source, refresh: fpsInfo.refresh },
+                   mode: dataMode,
+                   cpu: sourceCpuPercent, gpu: sourceGpuPercent, mem: sourceMemPercent,
+                   focusCpu: fpsInfo.focusCpu, globalCpu: fpsInfo.globalCpu,
+                   focusGpu: fpsInfo.focusGpu, globalGpu: fpsInfo.globalGpu,
+                   cpuTemp: fpsInfo.cpuTemp, gpuTemp: fpsInfo.gpuTemp,
+                   source: fpsInfo.source, refresh: fpsInfo.refresh },
             activeColor: String(activeColor),
             effective: { density: effectiveDensity, speed: effectiveSpeed,
                          brightness: effectiveBrightness },
@@ -632,7 +664,7 @@ ShellRoot {
                 || Math.abs(root.fpsRatioTarget - root.smoothFpsRatio) > 0.002)
         onTriggered: {
             var alpha = 1.0 - Math.exp(-0.05 / 0.70)
-            root.smoothCoreRatio += (root.metricCoreRatio - root.smoothCoreRatio) * alpha
+            root.smoothCoreRatio += (root.sourceCoreRatio - root.smoothCoreRatio) * alpha
             root.smoothCpuRatio += (root.sourceCpuRatio - root.smoothCpuRatio) * alpha
             root.smoothGpuRatio += (root.sourceGpuRatio - root.smoothGpuRatio) * alpha
             root.smoothFpsRatio += (root.fpsRatioTarget - root.smoothFpsRatio) * alpha
@@ -844,6 +876,8 @@ ShellRoot {
                 || k === "breathing" || k === "adaptive" || k === "systemTakeover"
                 || k === "brightnessTakeover" || k === "randomColor" || k === "fpsFollow")
                 root.setValue(k, b)
+            else if (k === "dataMode")
+                root.setValue(k, String(value))
             else if (k === "renderer")
                 root.setValue(k, String(value))
             else if (k === "brightness" || k === "clarity" || k === "density" || k === "opacity"

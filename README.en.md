@@ -15,7 +15,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - Edges: all four, single edge, or opposite pairs; screen reserved areas are handled.
 - Brightness, clarity, density, opacity, edge width, glow extent, speed, FPS, fullscreen, idle pause.
 - **Custom color**: 8 presets and a HEX field; the random-color sub-option under system takeover smoothly changes every 6–13 s, and manually picking a color disables it.
-- **system-fps-show integration**: reads focused-window CPU load/temperature, GPU load/temperature, memory usage and FPS; maps them to speed, brightness, thermal derating, memory-pressure density and low-FPS protection. Falls back to local process sampling when data is unavailable.
+- **system-fps-show integration**: choose one source — focus row (process CPU/GPU/memory + FPS) or global row (system CPU/GPU/memory, no FPS); they are mutually exclusive. Maps them to speed, brightness, thermal derating, memory-pressure density and low-FPS protection. Falls back to local process sampling when data is unavailable.
 - **Breathing**: on/off with adjustable depth and speed; changes glow intensity/reach, not window geometry.
 - **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
@@ -86,7 +86,7 @@ The installer copies the runtime, installs the CLI and GPU launcher, seeds the G
     window-effects reload
     window-effects doctor
 
-Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, randomColor, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, brightnessTakeover, fpsFollow, fpsTarget, takeoverMin, thickness, speed, padding, fps, fullscreen, idlePause.
+Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, randomColor, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, brightnessTakeover, fpsFollow, fpsTarget, dataMode, takeoverMin, thickness, speed, padding, fps, fullscreen, idlePause.
 
 ## GPU
 

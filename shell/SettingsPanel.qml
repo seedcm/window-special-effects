@@ -422,6 +422,22 @@ PanelWindow {
                                         checked: panel.app.systemTakeover
                                         onToggled: function(value) { panel.app.setValue("systemTakeover", value) }
                                     }
+                                    Text {
+                                        text: "数据源（二选一）"
+                                        color: panel.theme.muted
+                                        font.family: panel.theme.fontFamily
+                                        font.pixelSize: 11
+                                    }
+                                    WseSegmented {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        current: panel.app.dataMode
+                                        options: [
+                                            { key: "focus", label: "焦点行" },
+                                            { key: "global", label: "整机行" }
+                                        ]
+                                        onSelected: function(key) { panel.app.setValue("dataMode", key) }
+                                    }
                                     WseToggle {
                                         width: parent.width
                                         theme: panel.theme
@@ -455,17 +471,17 @@ PanelWindow {
                                     WseToggle {
                                         width: parent.width
                                         theme: panel.theme
-                                        enabled: panel.app.systemTakeover
-                                        opacity: panel.app.systemTakeover ? 1.0 : 0.45
                                         label: "跟随 FPS"
-                                        hint: "读取 system-fps-show 的焦点 FPS；低于目标时降低密度和速度，高于目标保持基础值。"
-                                        checked: panel.app.systemTakeover && panel.app.fpsFollow
+                                        hint: "仅焦点行提供 FPS；低于目标时降低密度和速度。"
+                                        enabled: panel.app.systemTakeover && panel.app.focusDataMode
+                                        opacity: (panel.app.systemTakeover && panel.app.focusDataMode) ? 1.0 : 0.45
+                                        checked: panel.app.systemTakeover && panel.app.focusDataMode && panel.app.fpsFollow
                                         onToggled: function(value) { panel.app.setValue("fpsFollow", value) }
                                     }
                                     WseSlider {
                                         width: parent.width
                                         theme: panel.theme
-                                        visible: panel.app.systemTakeover && panel.app.fpsFollow
+                                        visible: panel.app.systemTakeover && panel.app.focusDataMode && panel.app.fpsFollow
                                         label: "FPS 目标"
                                         from: 30; to: 240; step: 5; decimals: 0; suffix: " fps"
                                         sourceValue: panel.app.fpsTarget
@@ -473,13 +489,21 @@ PanelWindow {
                                     }
                                     Text {
                                         width: parent.width
-                                        visible: panel.app.systemTakeover && panel.app.fpsFollow
+                                        visible: panel.app.systemTakeover && panel.app.focusDataMode && panel.app.fpsFollow
                                         text: panel.app.fpsInfo.available
                                             ? "FPS " + Math.round(Number(panel.app.fpsInfo.value) || 0)
                                                 + " / 目标 " + panel.app.fpsTarget
                                                 + " · 保护 " + Math.round(Number(panel.app.fpsRatioTarget) * 100) + "%"
                                                 + (panel.app.fpsInfo.source.length > 0 ? " · " + panel.app.fpsInfo.source : "")
                                             : "FPS 不可用：需要 system-fps-show 运行，并用 fps-launch 启动应用。"
+                                        color: panel.theme.muted
+                                        font.family: panel.theme.fontFamily
+                                        font.pixelSize: 11
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        visible: panel.app.systemTakeover && !panel.app.focusDataMode
+                                        text: "整机行不提供焦点 FPS，FPS 保护关闭。"
                                         color: panel.theme.muted
                                         font.family: panel.theme.fontFamily
                                         font.pixelSize: 11
@@ -491,17 +515,20 @@ PanelWindow {
                                         visible: panel.app.systemTakeover && (panel.app.adaptive || panel.app.brightnessTakeover || panel.app.fpsFollow)
                                         Text {
                                             width: parent.width
-                                            text: "核心 " + (panel.app.metrics.cores || 0) + " / " + (panel.app.metrics.totalCores || 0)
-                                                + " 核   ·   密集度 " + Number(panel.app.density).toFixed(2)
-                                                + " → " + Number(panel.app.effectiveDensity).toFixed(2)
+                                            text: panel.app.focusDataMode
+                                                ? "核心 " + (panel.app.metrics.cores || 0) + " / " + (panel.app.metrics.totalCores || 0)
+                                                    + " 核   ·   密集度 " + Number(panel.app.density).toFixed(2)
+                                                    + " → " + Number(panel.app.effectiveDensity).toFixed(2)
+                                                : "整机 CPU " + Math.round(panel.app.sourceCpuPercent) + "%"
+                                                    + "   ·   密集度 " + Number(panel.app.density).toFixed(2)
+                                                    + " → " + Number(panel.app.effectiveDensity).toFixed(2)
                                             color: panel.theme.muted
                                             font.family: panel.theme.fontFamily
                                             font.pixelSize: 11
                                         }
                                         Text {
                                             width: parent.width
-                                            text: "CPU " + Math.round(panel.app.fpsInfo.stateAvailable && panel.app.fpsInfo.cpuAvailable
-                                                    ? panel.app.fpsInfo.cpu : panel.app.metrics.cpu) + "%"
+                                            text: "CPU " + Math.round(panel.app.sourceCpuPercent) + "%"
                                                 + (panel.app.fpsInfo.stateAvailable && panel.app.fpsInfo.cpuTemp > 0
                                                     ? " " + Math.round(panel.app.fpsInfo.cpuTemp) + "°C" : "")
                                                 + "   ·   速度 " + Number(panel.app.speed).toFixed(2)
@@ -512,8 +539,7 @@ PanelWindow {
                                         }
                                         Text {
                                             width: parent.width
-                                            text: "GPU " + Math.round(panel.app.fpsInfo.stateAvailable && panel.app.fpsInfo.gpuAvailable
-                                                    ? panel.app.fpsInfo.gpu : panel.app.metrics.gpu) + "%"
+                                            text: "GPU " + Math.round(panel.app.sourceGpuPercent) + "%"
                                                 + (panel.app.fpsInfo.stateAvailable && panel.app.fpsInfo.gpuTemp > 0
                                                     ? " " + Math.round(panel.app.fpsInfo.gpuTemp) + "°C" : "")
                                                 + "   ·   亮度 " + Number(panel.app.brightness).toFixed(2)
@@ -525,8 +551,9 @@ PanelWindow {
                                         Text {
                                             visible: panel.app.fpsInfo.stateAvailable
                                             width: parent.width
-                                            text: "MEM " + Math.round(Number(panel.app.fpsInfo.mem) || 0) + "%"
-                                                + "   ·   数据源 system-fps-show"
+                                            text: "MEM " + Math.round(panel.app.sourceMemPercent) + "%"
+                                                + "   ·   数据源 " + (panel.app.focusDataMode ? "焦点行" : "整机行")
+                                                + " · system-fps-show"
                                             color: panel.theme.muted
                                             font.family: panel.theme.fontFamily
                                             font.pixelSize: 11

@@ -49,6 +49,7 @@ DEFAULTS = {
     "brightnessTakeover": False,
     "fpsFollow": True,
     "fpsTarget": 60,
+    "dataMode": "focus",
     "takeoverMin": 1.0,
     "thickness": 3.0,
     "speed": 1.0,
@@ -79,6 +80,7 @@ SETTABLE = {
     "brightnessTakeover": ("bool", None, None),
     "fpsFollow": ("bool", None, None),
     "fpsTarget": ("int", 30, 240),
+    "dataMode": ("choice", None, None),
     "takeoverMin": ("float", 0.0, 3.0),
     "thickness": ("float", 1.0, 20.0),
     "speed": ("float", 0.1, 4.0),
@@ -350,6 +352,8 @@ def parse_value(key: str, raw: str):
             raise ValueError("renderer must be gpu or cpu")
         if key == "motion" and raw not in ("cw", "ccw", "left", "right", "top", "bottom"):
             raise ValueError("motion must be cw, ccw, left, right, top or bottom")
+        if key == "dataMode" and raw not in ("focus", "global"):
+            raise ValueError("dataMode must be focus or global")
         return raw
     if kind == "color":
         value = raw.strip()
@@ -499,9 +503,10 @@ def cmd_status(args) -> int:
         if cfg.get("adaptive", True): subs.append("CPU/GPU")
         if cfg.get("randomColor", False): subs.append("随机颜色")
         if cfg.get("brightnessTakeover", False): subs.append("亮度接管")
-        if cfg.get("fpsFollow", True): subs.append("FPS")
-        print(f"系统接管 开  (子项: {', '.join(subs) if subs else '无'})")
-        if cfg.get("fpsFollow", True):
+        if cfg.get("dataMode", "focus") == "focus" and cfg.get("fpsFollow", True): subs.append("FPS")
+        print(f"系统接管 开  (数据源: {'焦点行' if cfg.get('dataMode', 'focus') == 'focus' else '整机行'}"
+              f"  子项: {', '.join(subs) if subs else '无'})")
+        if cfg.get("dataMode", "focus") == "focus" and cfg.get("fpsFollow", True):
             fi = state.get("fps", {}) if isinstance(state, dict) else {}
             if fi.get("available"):
                 print(f"  FPS {fi.get('value', 0)} / 目标 {fi.get('target', cfg.get('fpsTarget', 60))}"
