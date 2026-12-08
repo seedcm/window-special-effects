@@ -34,6 +34,9 @@ ShellRoot {
     property var metrics: ({ pid: 0, class: "", cores: 0, totalCores: 0,
                             coreRatio: 0, cpu: 0, cpuRatio: 0,
                             gpu: 0, gpuRatio: 0, gpuActive: false })
+    property real smoothCoreRatio: 0
+    property real smoothCpuRatio: 0
+    property real smoothGpuRatio: 0
     property real thickness: 3.0
     property real speed: 1.0
     property int padding: 40
@@ -62,11 +65,13 @@ ShellRoot {
     // User values are the baseline; each metric interpolates the value toward
     // its configured maximum as the metric reaches 100%.
     readonly property real effectiveDensity: adaptive
-        ? density + (3.0 - density) * metricCoreRatio : density
+        ? density + (3.0 - density) * smoothCoreRatio : density
     readonly property real effectiveSpeed: adaptive
-        ? speed + (4.0 - speed) * metricCpuRatio : speed
+        ? speed + (4.0 - speed) * smoothCpuRatio : speed
     readonly property real effectiveBrightness: adaptive
-        ? brightness + (3.0 - brightness) * metricGpuRatio : brightness
+        ? brightness + (3.0 - brightness) * smoothGpuRatio : brightness
+    readonly property real effectiveBreathSpeed: adaptive
+        ? breathSpeed + (3.0 - breathSpeed) * smoothGpuRatio : breathSpeed
     readonly property var edgeVector: {
         switch (position) {
         case "top": return Qt.vector4d(1, 0, 0, 0)
@@ -339,7 +344,8 @@ ShellRoot {
             recentlyActive: recentlyActive, frameRunning: frameTimer.running, window: winState,
             adaptive: adaptive, metrics: metrics,
             effective: { density: effectiveDensity, speed: effectiveSpeed,
-                         brightness: effectiveBrightness }
+                         brightness: effectiveBrightness,
+                         breathSpeed: effectiveBreathSpeed }
         }
     }
 
@@ -356,7 +362,14 @@ ShellRoot {
         }
     }
 
-    onAdaptiveChanged: markActive()
+    onAdaptiveChanged: {
+        if (!adaptive) {
+            smoothCoreRatio = 0
+            smoothCpuRatio = 0
+            smoothGpuRatio = 0
+        }
+        markActive()
+    }
     onIdlePauseChanged: markActive()
 
     onEffectsVisibleChanged: {
@@ -378,7 +391,7 @@ ShellRoot {
         running: root.settingsOpen
             || (root.effectsVisible
                 && (!root.idlePause || root.recentlyActive || revealAnim.running
-                    || root.breathing))
+                    || root.breathing || adaptiveSmoother.running))
         onTriggered: {
             if (root.effectsVisible && root.effectReveal < 0.999
                 && !revealAnim.running && !revealTimer.running)
@@ -398,6 +411,22 @@ ShellRoot {
         id: rendererRestart
         command: ["systemctl", "--user", "restart", "window-effects.service"]
         running: false
+    }
+
+    Timer {
+        id: adaptiveSmoother
+        interval: 50
+        repeat: true
+        running: root.adaptive && (root.effectsVisible || root.settingsOpen)
+            && (Math.abs(root.metricCoreRatio - root.smoothCoreRatio) > 0.002
+                || Math.abs(root.metricCpuRatio - root.smoothCpuRatio) > 0.002
+                || Math.abs(root.metricGpuRatio - root.smoothGpuRatio) > 0.002)
+        onTriggered: {
+            var alpha = 1.0 - Math.exp(-0.05 / 0.70)
+            root.smoothCoreRatio += (root.metricCoreRatio - root.smoothCoreRatio) * alpha
+            root.smoothCpuRatio += (root.metricCpuRatio - root.smoothCpuRatio) * alpha
+            root.smoothGpuRatio += (root.metricGpuRatio - root.smoothGpuRatio) * alpha
+        }
     }
 
     Timer {

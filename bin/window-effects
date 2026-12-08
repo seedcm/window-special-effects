@@ -465,7 +465,8 @@ def cmd_status(args) -> int:
               f"CPU {metrics.get('cpu', 0)}%  GPU {metrics.get('gpu', 0)}%  "
               f"→ 密集度 {round(float(effective.get('density', cfg.get('density', 1))), 2)}  "
               f"速度 {round(float(effective.get('speed', cfg.get('speed', 1))), 2)}  "
-              f"亮度 {round(float(effective.get('brightness', cfg.get('brightness', 1))), 2)}")
+              f"亮度 {round(float(effective.get('brightness', cfg.get('brightness', 1))), 2)}  "
+              f"呼吸速度 {round(float(effective.get('breathSpeed', cfg.get('breathSpeed', 1))), 2)}x")
     win = state.get("window", {}) if isinstance(state, dict) else {}
     if isinstance(state, dict) and state.get("active") and isinstance(win, dict):
         print(f"焦点：{win.get('class', '?')}  {win.get('w', 0)}×{win.get('h', 0)} @ {win.get('x', 0)},{win.get('y', 0)}")

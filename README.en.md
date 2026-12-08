@@ -19,7 +19,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
 - **Motion**: clockwise, counter-clockwise, or gather the bright part toward the left/right/top/bottom edge.
-- **Adaptive**: uses your current density/speed/brightness as baselines and scales them linearly with focused-process CPU cores, CPU load and GPU load; live values are shown in settings and CLI.
+- **Adaptive**: uses your current density/speed/brightness/breath-speed as baselines and scales them with focused-process CPU cores, CPU load and GPU load; GPU load also speeds up breathing. Changes ease in over ~0.7 s.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 

@@ -510,6 +510,14 @@ PanelWindow {
                                             font.family: panel.theme.fontFamily
                                             font.pixelSize: 11
                                         }
+                                        Text {
+                                            width: parent.width
+                                            text: "GPU → 呼吸速度 " + Number(panel.app.breathSpeed).toFixed(2)
+                                                + " → " + Number(panel.app.effectiveBreathSpeed).toFixed(2) + "x"
+                                            color: panel.theme.muted
+                                            font.family: panel.theme.fontFamily
+                                            font.pixelSize: 11
+                                        }
                                     }
                                     Text {
                                         visible: !panel.app.adaptive
@@ -610,7 +618,7 @@ PanelWindow {
                                             accent: panel.app.effectColor
                                             breathing: panel.app.breathing
                                             breathDepth: panel.app.breathDepth
-                                            breathSpeed: panel.app.breathSpeed
+                                            breathSpeed: panel.app.effectiveBreathSpeed
                                             motion: panel.app.motion
                                             padding: Math.max(panel.app.padding, panel.app.thickness * 2 + 8)
                                             edges: panel.app.edgeVector

@@ -74,7 +74,7 @@ Item {
             accent: overlay.app.effectColor
             breathing: overlay.app.breathing
             breathDepth: overlay.app.breathDepth
-            breathSpeed: overlay.app.breathSpeed
+            breathSpeed: overlay.app.effectiveBreathSpeed
             motion: overlay.app.motion
             padding: overlay.pad
             edges: overlay.app.edgeVector
