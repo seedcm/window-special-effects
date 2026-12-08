@@ -19,7 +19,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
 - **Motion**: clockwise, counter-clockwise, or gather the bright part toward the left/right/top/bottom edge.
-- **System takeover master switch**: when enabled, it owns CPU/GPU adaptation, random color and animation brightness takeover. When disabled, every value and the color come from your manual settings. Transitions ease over ~0.7 s.
+- **System takeover master switch**: when enabled, it owns CPU/GPU adaptation, random color and animation brightness takeover. When disabled, every value and the color come from your manual settings. Breathing speed is always manual. Transitions ease over ~0.7 s.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 

@@ -309,7 +309,7 @@ PanelWindow {
                                     accent: panel.app.activeColor
                                     breathing: panel.app.breathing
                                     breathDepth: panel.app.breathDepth
-                                    breathSpeed: panel.app.effectiveBreathSpeed
+                                    breathSpeed: panel.app.breathSpeed
                                     motion: panel.app.motion
                                     padding: Math.max(panel.app.padding, panel.app.thickness * 2 + 8)
                                     edges: panel.app.edgeVector
@@ -428,7 +428,7 @@ PanelWindow {
                                         enabled: panel.app.systemTakeover
                                         opacity: panel.app.systemTakeover ? 1.0 : 0.45
                                         label: "跟随 CPU/GPU 负载"
-                                        hint: "核心数→密集度，CPU→速度，GPU→亮度和呼吸速度。"
+                                        hint: "核心数→密集度，CPU→速度，GPU→亮度。"
                                         checked: panel.app.systemTakeover && panel.app.adaptive
                                         onToggled: function(value) { panel.app.setValue("adaptive", value) }
                                     }
@@ -480,14 +480,6 @@ PanelWindow {
                                             text: "GPU " + Math.round(Number(panel.app.metrics.gpu) || 0) + "%"
                                                 + "   ·   亮度 " + Number(panel.app.brightness).toFixed(2)
                                                 + " → " + Number(panel.app.effectiveBrightness).toFixed(2)
-                                            color: panel.theme.muted
-                                            font.family: panel.theme.fontFamily
-                                            font.pixelSize: 11
-                                        }
-                                        Text {
-                                            width: parent.width
-                                            text: "GPU → 呼吸速度 " + Number(panel.app.breathSpeed).toFixed(2)
-                                                + " → " + Number(panel.app.effectiveBreathSpeed).toFixed(2) + "x"
                                             color: panel.theme.muted
                                             font.family: panel.theme.fontFamily
                                             font.pixelSize: 11

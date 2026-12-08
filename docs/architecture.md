@@ -100,11 +100,8 @@ PanelWindow 的关键属性：
     effectiveDensity   = density   + (3.0 - density)   * coreRatio
     effectiveSpeed     = speed     + (4.0 - speed)     * cpuRatio
     effectiveBrightness= brightness+ (3.0 - brightness)* gpuRatio
-    effectiveBreathSpeed = breathSpeed + (3.0 - breathSpeed) * gpuRatio
 
-GPU 负荷同时驱动呼吸速度：GPU 100% 时呼吸速度到 3x。
-
-指标每 1 秒更新一次；QML 用 50ms 的指数平滑把三个比例过渡到目标值（时间常数约 0.7 秒），所以 CPU/GPU 突变不会让密度、速度、亮度或呼吸速度瞬间跳变。关闭“自适应”后立即改用基础值，指标进程也会停止。
+指标每 1 秒更新一次；QML 用 50ms 的指数平滑把三个比例过渡到目标值（时间常数约 0.7 秒），所以 CPU/GPU 突变不会让密度、速度或亮度瞬间跳变。呼吸速度不参与自适应，始终使用手动值。关闭“自适应”后立即改用基础值，指标进程也会停止。
 
 ## 亮度接管子项
 

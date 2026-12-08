@@ -81,8 +81,6 @@ ShellRoot {
     readonly property real effectiveBrightness: brightnessTakeoverActive
         ? takeoverMin + (3.0 - takeoverMin) * systemLoadRatio
         : (adaptiveActive ? brightness + (3.0 - brightness) * smoothGpuRatio : brightness)
-    readonly property real effectiveBreathSpeed: adaptiveActive
-        ? breathSpeed + (3.0 - breathSpeed) * smoothGpuRatio : breathSpeed
     readonly property real systemLoadRatio: Math.max(smoothCpuRatio, smoothGpuRatio)
     readonly property real takeoverBrightness: Math.max(0, Math.min(3.0,
         takeoverMin + (3.0 - takeoverMin) * systemLoadRatio))
@@ -429,8 +427,7 @@ ShellRoot {
             systemTakeover: systemTakeover, brightnessTakeover: brightnessTakeover,
             activeColor: String(activeColor),
             effective: { density: effectiveDensity, speed: effectiveSpeed,
-                         brightness: effectiveBrightness,
-                         breathSpeed: effectiveBreathSpeed },
+                         brightness: effectiveBrightness },
             takeover: { enabled: brightnessTakeoverActive, min: takeoverMin,
                         load: systemLoadRatio, brightness: effectiveBrightness }
         }
@@ -543,7 +540,6 @@ ShellRoot {
         interval: 50
         repeat: true
         running: root.systemMetricsActive
-            && (root.effectsVisible || root.settingsOpen)
             && (Math.abs(root.metricCoreRatio - root.smoothCoreRatio) > 0.002
                 || Math.abs(root.metricCpuRatio - root.smoothCpuRatio) > 0.002
                 || Math.abs(root.metricGpuRatio - root.smoothGpuRatio) > 0.002)
