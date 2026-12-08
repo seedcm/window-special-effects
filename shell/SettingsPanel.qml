@@ -469,6 +469,60 @@ PanelWindow {
                                 WseSection {
                                     width: contentColumn.width
                                     theme: panel.theme
+                                    title: "自适应 / ADAPTIVE"
+                                    hint: "以当前的基础值为准：核心数越多越密，CPU 越高越快，GPU 越高越亮。"
+                                    WseToggle {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        label: "跟随焦点进程"
+                                        hint: "关闭后完全使用上面设置的基础值。"
+                                        checked: panel.app.adaptive
+                                        onToggled: function(value) { panel.app.setValue("adaptive", value) }
+                                    }
+                                    Column {
+                                        width: parent.width
+                                        spacing: 6
+                                        visible: panel.app.adaptive
+                                        Text {
+                                            width: parent.width
+                                            text: "核心 " + (panel.app.metrics.cores || 0) + " / " + (panel.app.metrics.totalCores || 0)
+                                                + " 核   ·   密集度 " + Number(panel.app.density).toFixed(2)
+                                                + " → " + Number(panel.app.effectiveDensity).toFixed(2)
+                                            color: panel.theme.muted
+                                            font.family: panel.theme.fontFamily
+                                            font.pixelSize: 11
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            text: "CPU " + Math.round(Number(panel.app.metrics.cpu) || 0) + "%"
+                                                + "   ·   速度 " + Number(panel.app.speed).toFixed(2)
+                                                + " → " + Number(panel.app.effectiveSpeed).toFixed(2)
+                                            color: panel.theme.muted
+                                            font.family: panel.theme.fontFamily
+                                            font.pixelSize: 11
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            text: "GPU " + Math.round(Number(panel.app.metrics.gpu) || 0) + "%"
+                                                + "   ·   亮度 " + Number(panel.app.brightness).toFixed(2)
+                                                + " → " + Number(panel.app.effectiveBrightness).toFixed(2)
+                                            color: panel.theme.muted
+                                            font.family: panel.theme.fontFamily
+                                            font.pixelSize: 11
+                                        }
+                                    }
+                                    Text {
+                                        visible: !panel.app.adaptive
+                                        text: "已关闭，使用基础值。"
+                                        color: panel.theme.muted
+                                        font.family: panel.theme.fontFamily
+                                        font.pixelSize: 11
+                                    }
+                                }
+
+                                WseSection {
+                                    width: contentColumn.width
+                                    theme: panel.theme
                                     title: "呼吸 / BREATH"
                                     hint: "让光晕缓慢起伏；深度和速度都可以调。"
                                     WseToggle {
@@ -544,14 +598,14 @@ PanelWindow {
                                             effectDir: panel.app.effectDir(panel.app.effect)
                                             meta: panel.app.findEffect(panel.app.effect)
                                             time: panel.app.clock
-                                            speed: panel.app.speed
+                                            speed: panel.app.effectiveSpeed
                                             winPos: Qt.vector2d(42, 50)
                                             winSize: Qt.vector2d(parent.width - 84, 82)
                                             radius: Number(panel.app.winState.rounding) || 6
                                             thickness: panel.app.thickness
-                                            brightness: panel.app.brightness
+                                            brightness: panel.app.effectiveBrightness
                                             clarity: panel.app.clarity
-                                            density: panel.app.density
+                                            density: panel.app.effectiveDensity
                                             effectOpacity: panel.app.effectOpacity
                                             accent: panel.app.effectColor
                                             breathing: panel.app.breathing

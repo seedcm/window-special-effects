@@ -80,6 +80,22 @@ PanelWindow 的关键属性：
 - 着色器用单个高斯 profile 代替扁平 core/line 双层轮廓；粗边框是低 alpha 的宽光晕，而不是实心画框。
 - 角频率取整 + 10px 表面 alpha 渐隐，解决左侧 atan 接缝和贴屏硬切。
 
+## 自适应指标
+
+tools/wse-metrics.py 作为 Quickshell 的子进程运行，每 0.8 秒用 hyprctl 找到焦点窗口 PID，展开进程树后：
+
+- 核心数：统计采样间隔内 utime/stime 有增长的线程，取它们所在的 CPU processor 去重数量；除以系统在线核心数得到 coreRatio。
+- CPU 负荷：进程树 tick 增量 / 采样时间，除以单核频率，封顶 100%。
+- GPU 负荷：扫描进程树 fdinfo 的 drm-engine-* 累计时间，按采样间隔求忙碌百分比；NVIDIA 专有驱动没有 per-process 计数时，如果进程持有 /dev/nvidia fd，回退到 nvidia-smi 的系统 GPU 利用率。
+
+实际值始终以用户设置为基线：
+
+    effectiveDensity   = density   + (3.0 - density)   * coreRatio
+    effectiveSpeed     = speed     + (4.0 - speed)     * cpuRatio
+    effectiveBrightness= brightness+ (3.0 - brightness)* gpuRatio
+
+关闭“自适应”后立即改用基础值，指标进程也会停止。
+
 ## 渲染器
 
 ~/.local/lib/window-effects/run-window-effects 是启动器，读取 config.json 的 renderer：
@@ -108,6 +124,7 @@ PanelWindow 的关键属性：
 | 呼吸关闭，空闲停帧 | 0.0% | 最后一帧仍显示 |
 | 呼吸开启，空闲 8fps | 约 1.0% | 低速呼吸 |
 | 明亮 30 fps（默认，NVIDIA） | 约 1.6% | 全速动画时测量 |
+| 自适应指标采样 | 约 0.7% | 1 秒一次，随进程树大小变化 |
 | 明亮 60 fps | 视分辨率/驱动 | 设置可调 |
 
 Quickshell 空闲 RSS 约 180–240 MB（打开设置面板后 QML/GPU 缓存会上升）。GPU 模式由 RTX 4060 渲染；CPU 模式由 llvmpipe 渲染，占用明显更高。光晕只画边框带，窗口内部提前 return。

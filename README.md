@@ -20,6 +20,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **自定义空闲时间**：0.5–15 秒可选，到点停帧；呼吸开启时保留低速呼吸。
 - **GPU / CPU 渲染**：设置里可切换；GPU 默认独显，CPU 使用 Mesa llvmpipe 软件 OpenGL。
 - **运动方向**：顺时针、逆时针，或把亮部向左/右/上/下汇聚。
+- **自适应**：以当前密集度/速度/亮度为基线，按焦点进程的 CPU 核心数、CPU 负荷、GPU 负荷线性调整，并在设置和 CLI 中显示实时读数。
 - **系统圆角**：不再提供圆角设置，直接使用 Hyprland 的 decoration:rounding。
 - **设置面板**：明亮卡片、位置、参数滑杆、空闲暂停开关、实时预览。
 - **快捷键和 CLI**：Super+Alt+W 开关，D 设置，0 关闭。
@@ -109,11 +110,13 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
     window-effects edit             # 打开特效目录
     window-effects doctor           # 自检
 
-设置键：enabled、effect、position、brightness、clarity、density、opacity、color、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、thickness、speed、padding、fps、fullscreen、idlePause。
+设置键：enabled、effect、position、brightness、clarity、density、opacity、color、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、adaptive、thickness、speed、padding、fps、fullscreen、idlePause。
 
 ### 设置面板
 
 ![设置面板](docs/screenshots/settings.jpg)
+
+![自适应读数](docs/screenshots/settings-adaptive.jpg)
 
 - **基础**：启用、位置、亮度、清晰度、密集度、透明度。
 - **颜色**：8 个预设色块 + HEX 输入，实时作用到扫光和光晕。
@@ -121,6 +124,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **呼吸**：开关、深度、速度。
 - **空闲暂停时间**：0.5–15 秒；到点停帧，切换焦点或修改设置时恢复；呼吸开启时保留 8fps 低速呼吸。
 - **运动**：顺时针、逆时针、向左、向右、向上、向下；后四项把亮部向对应边汇聚。
+- **自适应**：开关、核心/CPU/GPU 实时读数，以及当前基础值 → 实际生效值。
 - **渲染器**：GPU / CPU；切换后自动重启服务。GPU 默认独显，CPU 使用 Mesa llvmpipe。
 - 圆角不提供开关，始终跟随系统的 decoration:rounding。
 - 边框变粗时，覆盖层会自动扩大，避免粗边框被表面边界硬切。
@@ -161,6 +165,7 @@ CPU 渲染（Mesa llvmpipe，ShaderEffect 仍然有效，但占用更高）：
 | 呼吸开启，空闲 8fps | 约 1.0% |
 | 明亮 30fps（默认，NVIDIA） | 约 1.6% |
 | CPU 渲染（llvmpipe） | 明显更高，按需选择 |
+| 自适应指标采样（1s） | 约 0.7% | 单核百分比，随进程树大小变化 |
 
 Quickshell 空闲 RSS 约 180–240MB（打开设置后 QML/GPU 缓存会上升）。默认 30fps；空闲时间默认 2.2 秒。想持续全速动画，关闭设置里的“空闲暂停动画”：
 

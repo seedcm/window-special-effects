@@ -153,6 +153,10 @@ def install_app() -> None:
     runner = APP_DIR / "run-window-effects"
     shutil.copy2(ROOT / "tools" / "run-window-effects.sh", runner)
     runner.chmod(0o755)
+    metrics = APP_DIR / "wse-metrics.py"
+    shutil.copy2(ROOT / "tools" / "wse-metrics.py", metrics)
+    metrics.chmod(0o755)
+    say(str(metrics))
     BIN_DIR.mkdir(parents=True, exist_ok=True)
     cli_dest = BIN_DIR / "window-effects"
     if cli_dest.is_symlink() or cli_dest.exists():

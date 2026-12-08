@@ -13,6 +13,8 @@ ShellRoot {
     readonly property string configPath: configDir + "/config.json"
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     readonly property string statePath: runtimeDir + "/window-effects-state.json"
+    readonly property string metricsPath: (Quickshell.env("WINDOW_EFFECTS_HOME")
+        || (home + "/.local/lib/window-effects")) + "/wse-metrics.py"
 
     property bool effectsEnabled: true
     property string effect: "glow"
@@ -28,6 +30,10 @@ ShellRoot {
     property real idleDelay: 2.2
     property string renderer: "gpu"
     property string motion: "cw"
+    property bool adaptive: true
+    property var metrics: ({ pid: 0, class: "", cores: 0, totalCores: 0,
+                            coreRatio: 0, cpu: 0, cpuRatio: 0,
+                            gpu: 0, gpuRatio: 0, gpuActive: false })
     property real thickness: 3.0
     property real speed: 1.0
     property int padding: 40
@@ -50,6 +56,17 @@ ShellRoot {
     readonly property bool effectsVisible: effectsEnabled && winState.active === true && !settingsOpen
         && (fullscreen || !Number(winState.fullscreen || 0))
     readonly property bool idleBreathing: breathing && idlePause && effectsVisible && !recentlyActive
+    readonly property real metricCoreRatio: Math.max(0, Math.min(1, Number(metrics.coreRatio) || 0))
+    readonly property real metricCpuRatio: Math.max(0, Math.min(1, Number(metrics.cpuRatio) || 0))
+    readonly property real metricGpuRatio: Math.max(0, Math.min(1, Number(metrics.gpuRatio) || 0))
+    // User values are the baseline; each metric interpolates the value toward
+    // its configured maximum as the metric reaches 100%.
+    readonly property real effectiveDensity: adaptive
+        ? density + (3.0 - density) * metricCoreRatio : density
+    readonly property real effectiveSpeed: adaptive
+        ? speed + (4.0 - speed) * metricCpuRatio : speed
+    readonly property real effectiveBrightness: adaptive
+        ? brightness + (3.0 - brightness) * metricGpuRatio : brightness
     readonly property var edgeVector: {
         switch (position) {
         case "top": return Qt.vector4d(1, 0, 0, 0)
@@ -92,6 +109,31 @@ ShellRoot {
         activityTimer.restart()
     }
 
+    function applyMetrics(raw) {
+        var d
+        try { d = JSON.parse(raw) } catch (e) { return }
+        if (!d || typeof d !== "object") return
+        var prev = metrics || ({})
+        var next = {
+            pid: Number(d.pid) || 0,
+            class: String(d.class || ""),
+            cores: Number(d.cores) || 0,
+            totalCores: Number(d.totalCores) || 0,
+            coreRatio: Math.max(0, Math.min(1, Number(d.coreRatio) || 0)),
+            cpu: Math.max(0, Math.min(100, Number(d.cpu) || 0)),
+            cpuRatio: Math.max(0, Math.min(1, Number(d.cpuRatio) || 0)),
+            gpu: Math.max(0, Math.min(100, Number(d.gpu) || 0)),
+            gpuRatio: Math.max(0, Math.min(1, Number(d.gpuRatio) || 0)),
+            gpuActive: d.gpuActive === true
+        }
+        metrics = next
+        if (!adaptive) return
+        var changed = Math.abs(next.coreRatio - (Number(prev.coreRatio) || 0)) > 0.01
+            || Math.abs(next.cpuRatio - (Number(prev.cpuRatio) || 0)) > 0.01
+            || Math.abs(next.gpuRatio - (Number(prev.gpuRatio) || 0)) > 0.01
+        if (changed) markActive()
+    }
+
     function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
     function setValue(key, value) {
@@ -120,6 +162,7 @@ ShellRoot {
             var modes = ["cw", "ccw", "left", "right", "top", "bottom"]
             if (modes.indexOf(String(value)) >= 0) motion = String(value)
         }
+        else if (key === "adaptive") adaptive = !!value
         else if (key === "renderer") {
             var r = String(value)
             if ((r === "gpu" || r === "cpu") && r !== renderer) {
@@ -146,7 +189,7 @@ ShellRoot {
             brightness: brightness, clarity: clarity, density: density,
             opacity: effectOpacity, color: effectColor, breathing: breathing,
             breathDepth: breathDepth, breathSpeed: breathSpeed, idleDelay: idleDelay,
-            renderer: renderer, motion: motion,
+            renderer: renderer, motion: motion, adaptive: adaptive,
             thickness: thickness, speed: speed,
             padding: padding, fps: fps, fullscreen: fullscreen, idlePause: idlePause
         }
@@ -175,6 +218,7 @@ ShellRoot {
         if (d.renderer === "gpu" || d.renderer === "cpu") renderer = d.renderer
         if (["cw", "ccw", "left", "right", "top", "bottom"].indexOf(String(d.motion)) >= 0)
             motion = String(d.motion)
+        if (d.adaptive !== undefined) adaptive = !!d.adaptive
         if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
         if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
         if (d.padding !== undefined) padding = Math.round(clamp(Number(d.padding), 0, 96))
@@ -292,7 +336,10 @@ ShellRoot {
         return {
             active: winState.active, enabled: effectsEnabled, effect: effect, position: position,
             settingsOpen: settingsOpen, reveal: effectReveal, idlePause: idlePause,
-            recentlyActive: recentlyActive, frameRunning: frameTimer.running, window: winState
+            recentlyActive: recentlyActive, frameRunning: frameTimer.running, window: winState,
+            adaptive: adaptive, metrics: metrics,
+            effective: { density: effectiveDensity, speed: effectiveSpeed,
+                         brightness: effectiveBrightness }
         }
     }
 
@@ -300,6 +347,16 @@ ShellRoot {
     EffectCatalog { id: catalog; effectsDir: root.effectsDir; selectedId: root.effect }
     EffectOverlay { app: root }
 
+    Process {
+        id: metricsProcess
+        command: ["python3", root.metricsPath, "--interval", "1.0"]
+        running: root.adaptive
+        stdout: SplitParser {
+            onRead: function(line) { root.applyMetrics(line) }
+        }
+    }
+
+    onAdaptiveChanged: markActive()
     onIdlePauseChanged: markActive()
 
     onEffectsVisibleChanged: {
@@ -514,7 +571,8 @@ ShellRoot {
         function set(key: string, value: string): string {
             var k = String(key)
             var b = value === true || value === "true" || value === "on" || value === "1"
-            if (k === "enabled" || k === "fullscreen" || k === "idlePause" || k === "breathing")
+            if (k === "enabled" || k === "fullscreen" || k === "idlePause"
+                || k === "breathing" || k === "adaptive")
                 root.setValue(k, b)
             else if (k === "renderer")
                 root.setValue(k, String(value))

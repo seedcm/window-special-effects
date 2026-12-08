@@ -19,5 +19,6 @@
   "breathSpeed": 1.0,
   "idleDelay": 2.2,
   "renderer": "gpu",
-  "motion": "cw"
+  "motion": "cw",
+  "adaptive": true
 }

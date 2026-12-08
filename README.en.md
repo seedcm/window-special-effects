@@ -19,6 +19,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
 - **Motion**: clockwise, counter-clockwise, or gather the bright part toward the left/right/top/bottom edge.
+- **Adaptive**: uses your current density/speed/brightness as baselines and scales them linearly with focused-process CPU cores, CPU load and GPU load; live values are shown in settings and CLI.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 
@@ -80,7 +81,7 @@ The installer copies the runtime, installs the CLI and GPU launcher, seeds the G
     window-effects reload
     window-effects doctor
 
-Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, thickness, speed, padding, fps, fullscreen, idlePause.
+Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, thickness, speed, padding, fps, fullscreen, idlePause.
 
 ## GPU
 
@@ -111,6 +112,7 @@ On this machine (Intel Core Ultra 7 155H, RTX 4060, 3072×1920@165):
 | Breathing on, idle 8 fps | ~1.0% |
 | Glow at 30 fps (default, NVIDIA) | ~1.6% |
 | CPU renderer (llvmpipe) | noticeably higher |
+| Adaptive metrics sampling (1 s) | ~0.7% | scales with process-tree size |
 
 Quickshell idle RSS is about 180–240 MB depending on whether the settings panel has been opened. Turn idle pause off for continuous full-rate animation; turn breathing off for a true 0% idle frame timer.
 

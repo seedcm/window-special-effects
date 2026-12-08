@@ -61,15 +61,15 @@ Item {
             effectDir: overlay.app.effectDir(overlay.app.effect)
             meta: overlay.app.findEffect(overlay.app.effect)
             time: overlay.app.clock
-            speed: overlay.app.speed
+            speed: overlay.app.effectiveSpeed
             winPos: Qt.vector2d(overlay.ox, overlay.oy)
             winSize: Qt.vector2d(overlay.ww, overlay.wh)
             radius: overlay.st.rounding !== undefined && overlay.st.rounding !== null
                 ? Number(overlay.st.rounding) : 6
             thickness: overlay.app.thickness
-            brightness: overlay.app.brightness
+            brightness: overlay.app.effectiveBrightness
             clarity: overlay.app.clarity
-            density: overlay.app.density
+            density: overlay.app.effectiveDensity
             effectOpacity: overlay.app.effectOpacity
             accent: overlay.app.effectColor
             breathing: overlay.app.breathing

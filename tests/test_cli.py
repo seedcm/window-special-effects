@@ -38,8 +38,8 @@ class ConfigTest(unittest.TestCase):
     def test_defaults_exist(self):
         for key in ("enabled", "effect", "position", "brightness", "clarity",
                     "density", "opacity", "color", "breathing", "breathDepth",
-                    "breathSpeed", "idleDelay", "renderer", "motion", "thickness",
-                    "speed", "padding", "fps", "idlePause"):
+                    "breathSpeed", "idleDelay", "renderer", "motion", "adaptive",
+                    "thickness", "speed", "padding", "fps", "idlePause"):
             self.assertIn(key, wse.DEFAULTS)
 
     def test_parse_values(self):
