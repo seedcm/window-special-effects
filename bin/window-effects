@@ -45,7 +45,8 @@ DEFAULTS = {
     "renderer": "gpu",
     "motion": "cw",
     "adaptive": True,
-    "systemTakeover": False,
+    "systemTakeover": True,
+    "brightnessTakeover": False,
     "takeoverMin": 1.0,
     "thickness": 3.0,
     "speed": 1.0,
@@ -73,6 +74,7 @@ SETTABLE = {
     "motion": ("choice", None, None),
     "adaptive": ("bool", None, None),
     "systemTakeover": ("bool", None, None),
+    "brightnessTakeover": ("bool", None, None),
     "takeoverMin": ("float", 0.0, 3.0),
     "thickness": ("float", 1.0, 20.0),
     "speed": ("float", 0.1, 4.0),
@@ -463,14 +465,18 @@ def cmd_status(args) -> int:
     print(f"特效：{'开' if cfg.get('enabled') else '关'}  {cfg.get('effect')}  {POSITIONS.get(cfg.get('position'), cfg.get('position'))}")
     print(f"亮度 {cfg.get('brightness')}  清晰度 {cfg.get('clarity')}  密集度 {cfg.get('density')}  透明度 {cfg.get('opacity')}")
     shown_color = (state.get("activeColor") if isinstance(state, dict) else None) or cfg.get("color", "#f2f2f2")
-    print(f"颜色 {shown_color}  随机颜色 {'开' if cfg.get('randomColor', False) else '关'}  "
+    master = bool(cfg.get("systemTakeover", True))
+    adaptive_on = master and bool(cfg.get("adaptive", True))
+    random_on = master and bool(cfg.get("randomColor", False))
+    print(f"颜色 {shown_color}  随机颜色 {'开' if random_on else '关'}  "
           f"呼吸 {'开' if cfg.get('breathing', True) else '关'}  "
           f"深度 {cfg.get('breathDepth', 0.55)}  空闲 {cfg.get('idleDelay', 2.2)}s  "
           f"渲染 {cfg.get('renderer', 'gpu')}  运动 {cfg.get('motion', 'cw')}  "
-          f"自适应 {'开' if cfg.get('adaptive', True) else '关'}")
+          f"自适应 {'开' if adaptive_on else '关'}")
     metrics = state.get("metrics", {}) if isinstance(state, dict) else {}
     effective = state.get("effective", {}) if isinstance(state, dict) else {}
-    if cfg.get("adaptive", True) and isinstance(metrics, dict) and metrics:
+    if master and (cfg.get("adaptive", True) or cfg.get("brightnessTakeover", False)) \
+            and isinstance(metrics, dict) and metrics:
         print(f"  核心 {metrics.get('cores', 0)}/{metrics.get('totalCores', 0)}  "
               f"CPU {metrics.get('cpu', 0)}%  GPU {metrics.get('gpu', 0)}%  "
               f"→ 密集度 {round(float(effective.get('density', cfg.get('density', 1))), 2)}  "
@@ -478,10 +484,18 @@ def cmd_status(args) -> int:
               f"亮度 {round(float(effective.get('brightness', cfg.get('brightness', 1))), 2)}  "
               f"呼吸速度 {round(float(effective.get('breathSpeed', cfg.get('breathSpeed', 1))), 2)}x")
     takeover = state.get("takeover", {}) if isinstance(state, dict) else {}
-    if cfg.get("systemTakeover", False):
-        print(f"亮度接管 负载 {round(float(takeover.get('load', 0)) * 100)}%"
-              f"  动画亮度 {round(float(takeover.get('brightness', cfg.get('brightness', 1))), 2)}"
-              f"  最低 {cfg.get('takeoverMin', 1.0)}  上限 3.0")
+    if master:
+        subs = []
+        if cfg.get("adaptive", True): subs.append("CPU/GPU")
+        if cfg.get("randomColor", False): subs.append("随机颜色")
+        if cfg.get("brightnessTakeover", False): subs.append("亮度接管")
+        print(f"系统接管 开  (子项: {', '.join(subs) if subs else '无'})")
+        if cfg.get("brightnessTakeover", False):
+            print(f"  亮度接管 负载 {round(float(takeover.get('load', 0)) * 100)}%"
+                  f"  动画亮度 {round(float(takeover.get('brightness', cfg.get('brightness', 1))), 2)}"
+                  f"  最低 {cfg.get('takeoverMin', 1.0)}  上限 3.0")
+    else:
+        print("系统接管 关  全部使用手动设置")
     win = state.get("window", {}) if isinstance(state, dict) else {}
     if isinstance(state, dict) and state.get("active") and isinstance(win, dict):
         print(f"焦点：{win.get('class', '?')}  {win.get('w', 0)}×{win.get('h', 0)} @ {win.get('x', 0)},{win.get('y', 0)}")

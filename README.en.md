@@ -14,13 +14,12 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - **Low usage**: 30 fps by default; with breathing off the frame timer stops after the idle delay (0%). With breathing on it keeps a low-rate 8 fps pulse (~1%).
 - Edges: all four, single edge, or opposite pairs; screen reserved areas are handled.
 - Brightness, clarity, density, opacity, edge width, glow extent, speed, FPS, fullscreen, idle pause.
-- **Custom color**: 8 presets, a HEX field and a random-color mode. When enabled it takes over after startup and smoothly changes every 6–13 s; manually picking a color exits random mode.
+- **Custom color**: 8 presets and a HEX field; the random-color sub-option under system takeover smoothly changes every 6–13 s, and manually picking a color disables it.
 - **Breathing**: on/off with adjustable depth and speed; changes glow intensity/reach, not window geometry.
 - **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
 - **Motion**: clockwise, counter-clockwise, or gather the bright part toward the left/right/top/bottom edge.
-- **Adaptive**: uses your current density/speed/brightness/breath-speed as baselines and scales them with focused-process CPU cores, CPU load and GPU load; GPU load also speeds up breathing. Changes ease in over ~0.7 s.
-- **Animation brightness takeover**: optional. Takes max(CPU, GPU) load and ramps the glow brightness from a configurable minimum to 3.0; it never touches the screen backlight.
+- **System takeover master switch**: when enabled, it owns CPU/GPU adaptation, random color and animation brightness takeover. When disabled, every value and the color come from your manual settings. Transitions ease over ~0.7 s.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 
@@ -28,7 +27,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 
 ![Adaptive](docs/screenshots/settings-adaptive.jpg)
 
-![Brightness takeover](docs/screenshots/settings-system.jpg)
+
 
 ## Requirements
 
@@ -86,7 +85,7 @@ The installer copies the runtime, installs the CLI and GPU launcher, seeds the G
     window-effects reload
     window-effects doctor
 
-Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, randomColor, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, takeoverMin, thickness, speed, padding, fps, fullscreen, idlePause.
+Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, randomColor, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, brightnessTakeover, takeoverMin, thickness, speed, padding, fps, fullscreen, idlePause.
 
 ## GPU
 

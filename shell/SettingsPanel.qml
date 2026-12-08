@@ -412,6 +412,129 @@ PanelWindow {
                                 WseSection {
                                     width: contentColumn.width
                                     theme: panel.theme
+                                    title: "系统接管 / SYSTEM TAKEOVER"
+                                    hint: "统一管理所有由应用自动触发的行为；关闭后完全使用手动颜色、密集度、速度、亮度和呼吸速度。"
+                                    WseToggle {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        label: "系统接管"
+                                        hint: "开启后，下面的自动项才会生效。"
+                                        checked: panel.app.systemTakeover
+                                        onToggled: function(value) { panel.app.setValue("systemTakeover", value) }
+                                    }
+                                    WseToggle {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        enabled: panel.app.systemTakeover
+                                        opacity: panel.app.systemTakeover ? 1.0 : 0.45
+                                        label: "跟随 CPU/GPU 负载"
+                                        hint: "核心数→密集度，CPU→速度，GPU→亮度和呼吸速度。"
+                                        checked: panel.app.systemTakeover && panel.app.adaptive
+                                        onToggled: function(value) { panel.app.setValue("adaptive", value) }
+                                    }
+                                    WseToggle {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        enabled: panel.app.systemTakeover
+                                        opacity: panel.app.systemTakeover ? 1.0 : 0.45
+                                        label: "随机颜色"
+                                        hint: "启动后由应用接管，约每 6–13 秒平滑切换；手动选色会关闭它。"
+                                        checked: panel.app.systemTakeover && panel.app.randomColor
+                                        onToggled: function(value) { panel.app.setValue("randomColor", value) }
+                                    }
+                                    WseToggle {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        enabled: panel.app.systemTakeover
+                                        opacity: panel.app.systemTakeover ? 1.0 : 0.45
+                                        label: "按负载接管动画亮度"
+                                        hint: "CPU/GPU 负荷取较高者，最高到动画上限 3.0。"
+                                        checked: panel.app.systemTakeover && panel.app.brightnessTakeover
+                                        onToggled: function(value) { panel.app.setValue("brightnessTakeover", value) }
+                                    }
+
+                                    Column {
+                                        width: parent.width
+                                        spacing: 6
+                                        visible: panel.app.systemTakeover && (panel.app.adaptive || panel.app.brightnessTakeover)
+                                        Text {
+                                            width: parent.width
+                                            text: "核心 " + (panel.app.metrics.cores || 0) + " / " + (panel.app.metrics.totalCores || 0)
+                                                + " 核   ·   密集度 " + Number(panel.app.density).toFixed(2)
+                                                + " → " + Number(panel.app.effectiveDensity).toFixed(2)
+                                            color: panel.theme.muted
+                                            font.family: panel.theme.fontFamily
+                                            font.pixelSize: 11
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            text: "CPU " + Math.round(Number(panel.app.metrics.cpu) || 0) + "%"
+                                                + "   ·   速度 " + Number(panel.app.speed).toFixed(2)
+                                                + " → " + Number(panel.app.effectiveSpeed).toFixed(2)
+                                            color: panel.theme.muted
+                                            font.family: panel.theme.fontFamily
+                                            font.pixelSize: 11
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            text: "GPU " + Math.round(Number(panel.app.metrics.gpu) || 0) + "%"
+                                                + "   ·   亮度 " + Number(panel.app.brightness).toFixed(2)
+                                                + " → " + Number(panel.app.effectiveBrightness).toFixed(2)
+                                            color: panel.theme.muted
+                                            font.family: panel.theme.fontFamily
+                                            font.pixelSize: 11
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            text: "GPU → 呼吸速度 " + Number(panel.app.breathSpeed).toFixed(2)
+                                                + " → " + Number(panel.app.effectiveBreathSpeed).toFixed(2) + "x"
+                                            color: panel.theme.muted
+                                            font.family: panel.theme.fontFamily
+                                            font.pixelSize: 11
+                                        }
+                                        Text {
+                                            visible: panel.app.brightnessTakeover
+                                            width: parent.width
+                                            text: "亮度接管：最低 " + Number(panel.app.takeoverMin).toFixed(2)
+                                                + " → 当前 " + Number(panel.app.effectiveBrightness).toFixed(2)
+                                                + " · 上限 3.0"
+                                            color: panel.theme.muted
+                                            font.family: panel.theme.fontFamily
+                                            font.pixelSize: 11
+                                        }
+                                    }
+
+                                    WseSlider {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        visible: panel.app.systemTakeover && panel.app.brightnessTakeover
+                                        label: "接管最低亮度"
+                                        from: 0; to: 3; step: 0.05; decimals: 2
+                                        sourceValue: panel.app.takeoverMin
+                                        onMoved: function(v) { panel.app.setValue("takeoverMin", v) }
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        visible: panel.app.systemTakeover && !panel.app.adaptive && !panel.app.brightnessTakeover
+                                        text: "系统接管已开启，但还没有选择自动项。"
+                                        color: panel.theme.muted
+                                        font.family: panel.theme.fontFamily
+                                        font.pixelSize: 11
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        visible: !panel.app.systemTakeover
+                                        text: "已关闭：全部使用手动设置。"
+                                        color: panel.theme.muted
+                                        font.family: panel.theme.fontFamily
+                                        font.pixelSize: 11
+                                    }
+                                }
+
+                                WseSection {
+                                    width: contentColumn.width
+                                    theme: panel.theme
                                     title: "颜色 / COLOR"
                                     hint: "自定义扫光、光晕和边框的颜色；也可以直接输入 HEX。"
                                     WseColor {
@@ -419,14 +542,6 @@ PanelWindow {
                                         theme: panel.theme
                                         value: panel.app.activeColor
                                         onPicked: function(c) { panel.app.setValue("color", String(c)) }
-                                    }
-                                    WseToggle {
-                                        width: parent.width
-                                        theme: panel.theme
-                                        label: "随机颜色"
-                                        hint: "启动后由应用接管，约每 6–13 秒平滑切换；手动选色会退出随机。"
-                                        checked: panel.app.randomColor
-                                        onToggled: function(value) { panel.app.setValue("randomColor", value) }
                                     }
                                 }
 
@@ -534,108 +649,6 @@ PanelWindow {
                                             { key: "cpu", label: "CPU" }
                                         ]
                                         onSelected: function(key) { panel.app.setValue("renderer", key) }
-                                    }
-                                }
-
-                                WseSection {
-                                    width: contentColumn.width
-                                    theme: panel.theme
-                                    title: "自适应 / ADAPTIVE"
-                                    hint: "以当前的基础值为准：核心数越多越密，CPU 越高越快，GPU 越高越亮。"
-                                    WseToggle {
-                                        width: parent.width
-                                        theme: panel.theme
-                                        label: "跟随焦点进程"
-                                        hint: "关闭后完全使用上面设置的基础值。"
-                                        checked: panel.app.adaptive
-                                        onToggled: function(value) { panel.app.setValue("adaptive", value) }
-                                    }
-                                    Column {
-                                        width: parent.width
-                                        spacing: 6
-                                        visible: panel.app.adaptive
-                                        Text {
-                                            width: parent.width
-                                            text: "核心 " + (panel.app.metrics.cores || 0) + " / " + (panel.app.metrics.totalCores || 0)
-                                                + " 核   ·   密集度 " + Number(panel.app.density).toFixed(2)
-                                                + " → " + Number(panel.app.effectiveDensity).toFixed(2)
-                                            color: panel.theme.muted
-                                            font.family: panel.theme.fontFamily
-                                            font.pixelSize: 11
-                                        }
-                                        Text {
-                                            width: parent.width
-                                            text: "CPU " + Math.round(Number(panel.app.metrics.cpu) || 0) + "%"
-                                                + "   ·   速度 " + Number(panel.app.speed).toFixed(2)
-                                                + " → " + Number(panel.app.effectiveSpeed).toFixed(2)
-                                            color: panel.theme.muted
-                                            font.family: panel.theme.fontFamily
-                                            font.pixelSize: 11
-                                        }
-                                        Text {
-                                            width: parent.width
-                                            text: "GPU " + Math.round(Number(panel.app.metrics.gpu) || 0) + "%"
-                                                + "   ·   亮度 " + Number(panel.app.brightness).toFixed(2)
-                                                + " → " + Number(panel.app.effectiveBrightness).toFixed(2)
-                                            color: panel.theme.muted
-                                            font.family: panel.theme.fontFamily
-                                            font.pixelSize: 11
-                                        }
-                                        Text {
-                                            width: parent.width
-                                            text: "GPU → 呼吸速度 " + Number(panel.app.breathSpeed).toFixed(2)
-                                                + " → " + Number(panel.app.effectiveBreathSpeed).toFixed(2) + "x"
-                                            color: panel.theme.muted
-                                            font.family: panel.theme.fontFamily
-                                            font.pixelSize: 11
-                                        }
-                                    }
-                                    Text {
-                                        visible: !panel.app.adaptive
-                                        text: "已关闭，使用基础值。"
-                                        color: panel.theme.muted
-                                        font.family: panel.theme.fontFamily
-                                        font.pixelSize: 11
-                                    }
-                                }
-
-                                WseSection {
-                                    width: contentColumn.width
-                                    theme: panel.theme
-                                    title: "亮度接管 / BRIGHTNESS TAKEOVER"
-                                    hint: "应用根据 CPU/GPU 负荷接管动画亮度；最高到 3.0，不修改屏幕背光。"
-                                    WseToggle {
-                                        width: parent.width
-                                        theme: panel.theme
-                                        label: "按负载接管动画亮度"
-                                        hint: "CPU/GPU 负荷取较高者；关闭后使用上方的亮度设置。"
-                                        checked: panel.app.systemTakeover
-                                        onToggled: function(value) { panel.app.setValue("systemTakeover", value) }
-                                    }
-                                    WseSlider {
-                                        width: parent.width
-                                        theme: panel.theme
-                                        label: "接管最低亮度"
-                                        from: 0; to: 3; step: 0.05; decimals: 2
-                                        sourceValue: panel.app.takeoverMin
-                                        onMoved: function(v) { panel.app.setValue("takeoverMin", v) }
-                                    }
-                                    Text {
-                                        width: parent.width
-                                        text: "负载 " + Math.round(Number(panel.app.systemLoadRatio) * 100) + "%"
-                                            + "   ·   最低 " + Number(panel.app.takeoverMin).toFixed(2)
-                                            + " → 当前 " + Number(panel.app.effectiveBrightness).toFixed(2)
-                                            + "   ·   上限 3.0"
-                                        color: panel.theme.muted
-                                        font.family: panel.theme.fontFamily
-                                        font.pixelSize: 11
-                                    }
-                                    Text {
-                                        width: parent.width
-                                        text: "只修改光晕亮度，不调用 brightnessctl、不改变屏幕背光。"
-                                        color: panel.theme.muted
-                                        font.family: panel.theme.fontFamily
-                                        font.pixelSize: 11
                                     }
                                 }
 

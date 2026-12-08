@@ -21,7 +21,8 @@
   "renderer": "gpu",
   "motion": "cw",
   "adaptive": true,
-  "systemTakeover": false,
+  "systemTakeover": true,
   "randomColor": false,
-  "takeoverMin": 1.0
+  "takeoverMin": 1.0,
+  "brightnessTakeover": false
 }

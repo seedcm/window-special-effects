@@ -15,15 +15,14 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **位置**：四边、仅顶部/底部/左侧/右侧、上下、左右；已处理顶栏/侧栏的 reserved 偏移。
 - **参数**：亮度、清晰度、密集度、透明度、边框宽度、光晕范围、速度、帧率、全屏显示、空闲暂停。
 - **运动**：顺时针 / 逆时针 / 向左 / 向右 / 向上 / 向下。
-- **自定义颜色**：8 个预设色、HEX 输入，以及“随机颜色”模式；开启后应用接管，约每 6–13 秒平滑切换，手动选色会退出随机。
+- **自定义颜色**：8 个预设色、HEX 输入；系统接管下的“随机颜色”子项会约每 6–13 秒平滑切换，手动选色会关闭随机。
 - **呼吸**：可开关，深度和速度可调，只改变光晕强度/范围，不改变窗口几何。
 - **自定义空闲时间**：0.5–15 秒可选，到点停帧；呼吸开启时保留低速呼吸。
 - **GPU / CPU 渲染**：设置里可切换；GPU 默认独显，CPU 使用 Mesa llvmpipe 软件 OpenGL。
 - **运动方向**：顺时针、逆时针，或把亮部向左/右/上/下汇聚。
-- **自适应**：以当前密集度/速度/亮度/呼吸速度为基线，按焦点进程的 CPU 核心数、CPU 负荷、GPU 负荷线性调整；GPU 负荷同时加快呼吸。变化经过约 0.7 秒平滑过渡，设置和 CLI 显示实时值。
-- **动画亮度接管**：可选。CPU/GPU 负荷取较高者，从设定的最低亮度线性升到动画上限 3.0；只改光晕亮度，不修改屏幕背光。
+- **系统接管总开关**：开启后统一管理 CPU/GPU 自适应、随机颜色、动画亮度接管；关闭后全部使用手动颜色、密集度、速度、亮度和呼吸速度。各项变化约 0.7 秒平滑过渡，设置和 CLI 显示实时值。
 - **系统圆角**：不再提供圆角设置，直接使用 Hyprland 的 decoration:rounding。
-- **设置面板**：左侧固定实时预览，右侧参数滚动；位置、颜色、运动、渲染、自适应、亮度接管、呼吸。
+- **设置面板**：左侧固定实时预览，右侧参数滚动；系统接管（CPU/GPU、随机颜色、亮度接管）统一在总开关下。
 - **快捷键和 CLI**：Super+Alt+W 开关，D 设置，0 关闭。
 - **可编辑**：effects 目录里是普通 QML + GLSL，教程在 [docs/effects.md](docs/effects.md)。
 
@@ -111,15 +110,13 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
     window-effects edit             # 打开特效目录
     window-effects doctor           # 自检
 
-设置键：enabled、effect、position、brightness、clarity、density、opacity、color、randomColor、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、adaptive、systemTakeover、takeoverMin、thickness、speed、padding、fps、fullscreen、idlePause。
+设置键：enabled、effect、position、brightness、clarity、density、opacity、color、randomColor、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、adaptive、systemTakeover、brightnessTakeover、takeoverMin、thickness、speed、padding、fps、fullscreen、idlePause。
 
 ### 设置面板
 
 ![设置面板](docs/screenshots/settings.jpg)
 
-![自适应读数](docs/screenshots/settings-adaptive.jpg)
-
-![亮度接管](docs/screenshots/settings-system.jpg)
+![系统接管读数](docs/screenshots/settings-adaptive.jpg)
 
 - **基础**：启用、位置、亮度、清晰度、密集度、透明度。
 - **颜色**：8 个预设色块、HEX 输入和随机颜色模式。随机模式启动后由应用接管，颜色平滑过渡；手动选色会关闭随机。
@@ -127,8 +124,10 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **呼吸**：开关、深度、速度。
 - **空闲暂停时间**：0.5–15 秒；到点停帧，切换焦点或修改设置时恢复；呼吸开启时保留 8fps 低速呼吸。
 - **运动**：顺时针、逆时针、向左、向右、向上、向下；后四项把亮部向对应边汇聚。
-- **自适应**：开关、核心/CPU/GPU 实时读数、GPU 驱动的呼吸速度，以及当前基础值 → 实际生效值。
-- **亮度接管**：按 CPU/GPU 最大负荷接管动画亮度，最低值可调，上限 3.0；不调用屏幕背光接口。
+- **系统接管**：总开关下包含“跟随 CPU/GPU 负载”“随机颜色”“按负载接管动画亮度”三个子项；关闭总开关后子项失效，全部使用手动参数。
+  - 跟随 CPU/GPU：核心数→密集度，CPU→速度，GPU→亮度和呼吸速度。
+  - 随机颜色：启动后接管颜色并平滑切换；手动选色会关闭该子项。
+  - 亮度接管：CPU/GPU 最大负荷驱动动画亮度，最低值可调，上限 3.0。
 - **渲染器**：GPU / CPU；切换后自动重启服务。GPU 默认独显，CPU 使用 Mesa llvmpipe。
 - 圆角不提供开关，始终跟随系统的 decoration:rounding。
 - 边框变粗时，覆盖层会自动扩大，避免粗边框被表面边界硬切。

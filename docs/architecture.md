@@ -81,9 +81,15 @@ PanelWindow 的关键属性：
 - 着色器用单个高斯 profile 代替扁平 core/line 双层轮廓；粗边框是低 alpha 的宽光晕，而不是实心画框。
 - 角频率取整 + 10px 表面 alpha 渐隐，解决左侧 atan 接缝和贴屏硬切。
 
-## 自适应指标
+## 系统接管总开关
 
-tools/wse-metrics.py 作为 Quickshell 的子进程运行，每 0.8 秒用 hyprctl 找到焦点窗口 PID，展开进程树后：
+设置里的 systemTakeover 是总开关。关闭时所有自动值归零，运行和显示完全使用手动参数；开启后才允许下面的子项生效：
+
+- adaptive：CPU/GPU 自适应。
+- randomColor：随机颜色接管。
+- brightnessTakeover：按负载接管动画亮度。
+
+只有 systemTakeover && (adaptive || brightnessTakeover) 时，Quickshell 才运行 tools/wse-metrics.py。每 1 秒用 hyprctl 找到焦点窗口 PID，展开进程树后：
 
 - 核心数：统计采样间隔内 utime/stime 有增长的线程，取它们所在的 CPU processor 去重数量；除以系统在线核心数得到 coreRatio。
 - CPU 负荷：进程树 tick 增量 / 采样时间，除以单核频率，封顶 100%。
@@ -100,9 +106,9 @@ GPU 负荷同时驱动呼吸速度：GPU 100% 时呼吸速度到 3x。
 
 指标每 1 秒更新一次；QML 用 50ms 的指数平滑把三个比例过渡到目标值（时间常数约 0.7 秒），所以 CPU/GPU 突变不会让密度、速度、亮度或呼吸速度瞬间跳变。关闭“自适应”后立即改用基础值，指标进程也会停止。
 
-## 动画亮度接管
+## 亮度接管子项
 
-设置里的“按负载接管动画亮度”只改变光晕的 uBrightness/着色器亮度，不调用 brightnessctl，也不修改屏幕背光。
+brightnessTakeover 必须同时满足 systemTakeover 才生效。它只改变光晕的 uBrightness/着色器亮度，不修改屏幕背光。
 
 - 负载取焦点进程的 max(CPU 负荷, GPU 负荷)。
 - 目标亮度 = takeoverMin + (3.0 - takeoverMin) * loadRatio。

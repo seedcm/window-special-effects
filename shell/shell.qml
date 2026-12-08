@@ -26,7 +26,8 @@ ShellRoot {
     property string effectColor: "#f2f2f2"
     property bool randomColor: false
     property color animatedColor: "#f2f2f2"
-    readonly property color activeColor: randomColor ? animatedColor : effectColor
+    property bool systemTakeover: true
+    readonly property color activeColor: randomColorActive ? animatedColor : effectColor
     property bool breathing: true
     property real breathDepth: 0.55
     property real breathSpeed: 1.0
@@ -40,7 +41,7 @@ ShellRoot {
     property real smoothCoreRatio: 0
     property real smoothCpuRatio: 0
     property real smoothGpuRatio: 0
-    property bool systemTakeover: false
+    property bool brightnessTakeover: false
     property real takeoverMin: 1.0
     property real thickness: 3.0
     property real speed: 1.0
@@ -64,19 +65,23 @@ ShellRoot {
     readonly property bool effectsVisible: effectsEnabled && winState.active === true && !settingsOpen
         && (fullscreen || !Number(winState.fullscreen || 0))
     readonly property bool idleBreathing: breathing && idlePause && effectsVisible && !recentlyActive
+    readonly property bool adaptiveActive: systemTakeover && adaptive
+    readonly property bool randomColorActive: systemTakeover && randomColor
+    readonly property bool brightnessTakeoverActive: systemTakeover && brightnessTakeover
+    readonly property bool systemMetricsActive: systemTakeover && (adaptive || brightnessTakeover)
     readonly property real metricCoreRatio: Math.max(0, Math.min(1, Number(metrics.coreRatio) || 0))
     readonly property real metricCpuRatio: Math.max(0, Math.min(1, Number(metrics.cpuRatio) || 0))
     readonly property real metricGpuRatio: Math.max(0, Math.min(1, Number(metrics.gpuRatio) || 0))
     // User values are the baseline; each metric interpolates the value toward
     // its configured maximum as the metric reaches 100%.
-    readonly property real effectiveDensity: adaptive
+    readonly property real effectiveDensity: adaptiveActive
         ? density + (3.0 - density) * smoothCoreRatio : density
-    readonly property real effectiveSpeed: adaptive
+    readonly property real effectiveSpeed: adaptiveActive
         ? speed + (4.0 - speed) * smoothCpuRatio : speed
-    readonly property real effectiveBrightness: systemTakeover
+    readonly property real effectiveBrightness: brightnessTakeoverActive
         ? takeoverMin + (3.0 - takeoverMin) * systemLoadRatio
-        : (adaptive ? brightness + (3.0 - brightness) * smoothGpuRatio : brightness)
-    readonly property real effectiveBreathSpeed: adaptive
+        : (adaptiveActive ? brightness + (3.0 - brightness) * smoothGpuRatio : brightness)
+    readonly property real effectiveBreathSpeed: adaptiveActive
         ? breathSpeed + (3.0 - breathSpeed) * smoothGpuRatio : breathSpeed
     readonly property real systemLoadRatio: Math.max(smoothCpuRatio, smoothGpuRatio)
     readonly property real takeoverBrightness: Math.max(0, Math.min(3.0,
@@ -116,6 +121,18 @@ ShellRoot {
     function reloadEffectsNow() {
         catalog.reload()
         effectReload++
+    }
+
+    function syncRandomColor() {
+        if (randomColorActive) {
+            animatedColor = effectColor
+            randomColorTimer.interval = 1000
+            randomColorTimer.restart()
+        } else {
+            randomColorAnim.stop()
+            animatedColor = effectColor
+        }
+        markActive()
     }
 
     function pickRandomColor() {
@@ -207,6 +224,13 @@ ShellRoot {
         else if (key === "adaptive") adaptive = !!value
         else if (key === "systemTakeover") {
             systemTakeover = !!value
+            syncRandomColor()
+            markActive()
+            scheduleSave()
+            return
+        }
+        else if (key === "brightnessTakeover") {
+            brightnessTakeover = !!value
             markActive()
             scheduleSave()
             return
@@ -242,7 +266,8 @@ ShellRoot {
             breathing: breathing,
             breathDepth: breathDepth, breathSpeed: breathSpeed, idleDelay: idleDelay,
             renderer: renderer, motion: motion, adaptive: adaptive,
-            systemTakeover: systemTakeover, takeoverMin: takeoverMin,
+            systemTakeover: systemTakeover, brightnessTakeover: brightnessTakeover,
+            takeoverMin: takeoverMin,
             thickness: thickness, speed: speed,
             padding: padding, fps: fps, fullscreen: fullscreen, idlePause: idlePause
         }
@@ -273,7 +298,14 @@ ShellRoot {
         if (["cw", "ccw", "left", "right", "top", "bottom"].indexOf(String(d.motion)) >= 0)
             motion = String(d.motion)
         if (d.adaptive !== undefined) adaptive = !!d.adaptive
-        if (d.systemTakeover !== undefined) systemTakeover = !!d.systemTakeover
+        if (d.brightnessTakeover !== undefined) {
+            brightnessTakeover = !!d.brightnessTakeover
+            if (d.systemTakeover !== undefined) systemTakeover = !!d.systemTakeover
+        } else if (d.systemTakeover !== undefined) {
+            // Migrate the old config where systemTakeover meant brightness takeover.
+            brightnessTakeover = !!d.systemTakeover
+            systemTakeover = true
+        }
         if (d.takeoverMin !== undefined) takeoverMin = clamp(Number(d.takeoverMin), 0, 3)
         if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
         if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
@@ -394,11 +426,12 @@ ShellRoot {
             settingsOpen: settingsOpen, reveal: effectReveal, idlePause: idlePause,
             recentlyActive: recentlyActive, frameRunning: frameTimer.running, window: winState,
             adaptive: adaptive, metrics: metrics, randomColor: randomColor,
+            systemTakeover: systemTakeover, brightnessTakeover: brightnessTakeover,
             activeColor: String(activeColor),
             effective: { density: effectiveDensity, speed: effectiveSpeed,
                          brightness: effectiveBrightness,
                          breathSpeed: effectiveBreathSpeed },
-            takeover: { enabled: systemTakeover, min: takeoverMin,
+            takeover: { enabled: brightnessTakeoverActive, min: takeoverMin,
                         load: systemLoadRatio, brightness: effectiveBrightness }
         }
     }
@@ -410,26 +443,25 @@ ShellRoot {
     Process {
         id: metricsProcess
         command: ["python3", root.metricsPath, "--interval", "1.0"]
-        running: root.adaptive || root.systemTakeover
+        running: root.systemMetricsActive
         stdout: SplitParser {
             onRead: function(line) { root.applyMetrics(line) }
         }
     }
 
-    onRandomColorChanged: {
-        if (randomColor) {
-            animatedColor = effectColor
-            randomColorTimer.interval = 1000
-            randomColorTimer.restart()
-        } else {
-            randomColorAnim.stop()
-            animatedColor = effectColor
+    onRandomColorChanged: syncRandomColor()
+
+    onAdaptiveChanged: {
+        if (!systemMetricsActive) {
+            smoothCoreRatio = 0
+            smoothCpuRatio = 0
+            smoothGpuRatio = 0
         }
         markActive()
     }
 
-    onAdaptiveChanged: {
-        if (!adaptive && !systemTakeover) {
+    onBrightnessTakeoverChanged: {
+        if (!systemMetricsActive) {
             smoothCoreRatio = 0
             smoothCpuRatio = 0
             smoothGpuRatio = 0
@@ -438,11 +470,12 @@ ShellRoot {
     }
 
     onSystemTakeoverChanged: {
-        if (!systemTakeover && !adaptive) {
+        if (!systemMetricsActive) {
             smoothCoreRatio = 0
             smoothCpuRatio = 0
             smoothGpuRatio = 0
         }
+        syncRandomColor()
         markActive()
     }
     onIdlePauseChanged: markActive()
@@ -493,7 +526,7 @@ ShellRoot {
         id: randomColorTimer
         interval: 1000
         repeat: true
-        running: root.randomColor
+        running: root.randomColorActive
         onTriggered: root.pickRandomColor()
     }
 
@@ -509,8 +542,8 @@ ShellRoot {
         id: adaptiveSmoother
         interval: 50
         repeat: true
-        running: ((root.adaptive && (root.effectsVisible || root.settingsOpen))
-                  || root.systemTakeover)
+        running: root.systemMetricsActive
+            && (root.effectsVisible || root.settingsOpen)
             && (Math.abs(root.metricCoreRatio - root.smoothCoreRatio) > 0.002
                 || Math.abs(root.metricCpuRatio - root.smoothCpuRatio) > 0.002
                 || Math.abs(root.metricGpuRatio - root.smoothGpuRatio) > 0.002)
@@ -695,7 +728,7 @@ ShellRoot {
             var b = value === true || value === "true" || value === "on" || value === "1"
             if (k === "enabled" || k === "fullscreen" || k === "idlePause"
                 || k === "breathing" || k === "adaptive" || k === "systemTakeover"
-                || k === "randomColor")
+                || k === "brightnessTakeover" || k === "randomColor")
                 root.setValue(k, b)
             else if (k === "renderer")
                 root.setValue(k, String(value))
