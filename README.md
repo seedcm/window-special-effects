@@ -21,9 +21,9 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **GPU / CPU 渲染**：设置里可切换；GPU 默认独显，CPU 使用 Mesa llvmpipe 软件 OpenGL。
 - **运动方向**：顺时针、逆时针，或把亮部向左/右/上/下汇聚。
 - **自适应**：以当前密集度/速度/亮度/呼吸速度为基线，按焦点进程的 CPU 核心数、CPU 负荷、GPU 负荷线性调整；GPU 负荷同时加快呼吸。变化经过约 0.7 秒平滑过渡，设置和 CLI 显示实时值。
-- **系统屏幕亮度接管**：可选。CPU/GPU 负荷取较高者，从最低亮度线性升到硬件最高亮度；关闭或退出时恢复原背光。
+- **动画亮度接管**：可选。CPU/GPU 负荷取较高者，从设定的最低亮度线性升到动画上限 3.0；只改光晕亮度，不修改屏幕背光。
 - **系统圆角**：不再提供圆角设置，直接使用 Hyprland 的 decoration:rounding。
-- **设置面板**：明亮卡片、位置、参数滑杆、空闲暂停开关、实时预览。
+- **设置面板**：左侧固定实时预览，右侧参数滚动；位置、颜色、运动、渲染、自适应、亮度接管、呼吸。
 - **快捷键和 CLI**：Super+Alt+W 开关，D 设置，0 关闭。
 - **可编辑**：effects 目录里是普通 QML + GLSL，教程在 [docs/effects.md](docs/effects.md)。
 
@@ -33,7 +33,6 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 
 - Omarchy（或 Hyprland 0.57+ 的 Lua 配置环境）与 Quickshell 0.3.2+
 - Qt 6.12
-- 系统屏幕亮度接管需要 brightnessctl（大多数 Omarchy 已安装）
 - 编辑特效时需要 qsb（qt6-shadertools）；install.sh 会尝试自动取用
 - 可选：NVIDIA 独显 + 正常工作的 nvidia 驱动；没有独显时自动使用核显
 
@@ -112,7 +111,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
     window-effects edit             # 打开特效目录
     window-effects doctor           # 自检
 
-设置键：enabled、effect、position、brightness、clarity、density、opacity、color、randomColor、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、adaptive、systemTakeover、backlightMin、thickness、speed、padding、fps、fullscreen、idlePause。
+设置键：enabled、effect、position、brightness、clarity、density、opacity、color、randomColor、breathing、breathDepth、breathSpeed、idleDelay、renderer、motion、adaptive、systemTakeover、takeoverMin、thickness、speed、padding、fps、fullscreen、idlePause。
 
 ### 设置面板
 
@@ -120,7 +119,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 
 ![自适应读数](docs/screenshots/settings-adaptive.jpg)
 
-![系统亮度接管](docs/screenshots/settings-system.jpg)
+![亮度接管](docs/screenshots/settings-system.jpg)
 
 - **基础**：启用、位置、亮度、清晰度、密集度、透明度。
 - **颜色**：8 个预设色块、HEX 输入和随机颜色模式。随机模式启动后由应用接管，颜色平滑过渡；手动选色会关闭随机。
@@ -129,7 +128,7 @@ Omarchy / Hyprland 0.57+ / Quickshell 0.3.2+ · GPU 着色器 · 空闲低速呼
 - **空闲暂停时间**：0.5–15 秒；到点停帧，切换焦点或修改设置时恢复；呼吸开启时保留 8fps 低速呼吸。
 - **运动**：顺时针、逆时针、向左、向右、向上、向下；后四项把亮部向对应边汇聚。
 - **自适应**：开关、核心/CPU/GPU 实时读数、GPU 驱动的呼吸速度，以及当前基础值 → 实际生效值。
-- **系统亮度**：屏幕背光接管开关、最低亮度、负载、目标亮度、硬件上限和设备当前值。会直接改屏幕背光，关闭或退出时恢复原亮度。
+- **亮度接管**：按 CPU/GPU 最大负荷接管动画亮度，最低值可调，上限 3.0；不调用屏幕背光接口。
 - **渲染器**：GPU / CPU；切换后自动重启服务。GPU 默认独显，CPU 使用 Mesa llvmpipe。
 - 圆角不提供开关，始终跟随系统的 decoration:rounding。
 - 边框变粗时，覆盖层会自动扩大，避免粗边框被表面边界硬切。

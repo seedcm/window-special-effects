@@ -39,7 +39,7 @@ class ConfigTest(unittest.TestCase):
         for key in ("enabled", "effect", "position", "brightness", "clarity",
                     "density", "opacity", "color", "randomColor", "breathing", "breathDepth",
                     "breathSpeed", "idleDelay", "renderer", "motion", "adaptive",
-                    "systemTakeover", "backlightMin", "thickness", "speed",
+                    "systemTakeover", "takeoverMin", "thickness", "speed",
                     "padding", "fps", "idlePause"):
             self.assertIn(key, wse.DEFAULTS)
 

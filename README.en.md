@@ -20,7 +20,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
 - **Motion**: clockwise, counter-clockwise, or gather the bright part toward the left/right/top/bottom edge.
 - **Adaptive**: uses your current density/speed/brightness/breath-speed as baselines and scales them with focused-process CPU cores, CPU load and GPU load; GPU load also speeds up breathing. Changes ease in over ~0.7 s.
-- **System backlight takeover**: optional. Takes max(CPU, GPU) load, ramps the screen backlight from a minimum to the hardware maximum, and restores the original brightness when disabled or on exit.
+- **Animation brightness takeover**: optional. Takes max(CPU, GPU) load and ramps the glow brightness from a configurable minimum to 3.0; it never touches the screen backlight.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 
@@ -28,7 +28,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 
 ![Adaptive](docs/screenshots/settings-adaptive.jpg)
 
-![System brightness](docs/screenshots/settings-system.jpg)
+![Brightness takeover](docs/screenshots/settings-system.jpg)
 
 ## Requirements
 
@@ -36,7 +36,6 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - Quickshell 0.3.2+, Qt 6.12
 - qsb (qt6-shadertools) only when editing shaders; install.sh tries to fetch it
 - Optional NVIDIA GPU with a working driver
-- brightnessctl for system backlight takeover
 
 ## Install
 
@@ -87,7 +86,7 @@ The installer copies the runtime, installs the CLI and GPU launcher, seeds the G
     window-effects reload
     window-effects doctor
 
-Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, randomColor, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, backlightMin, thickness, speed, padding, fps, fullscreen, idlePause.
+Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, randomColor, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, takeoverMin, thickness, speed, padding, fps, fullscreen, idlePause.
 
 ## GPU
 

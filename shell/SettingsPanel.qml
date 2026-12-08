@@ -254,6 +254,69 @@ PanelWindow {
                                 glyph: "↻"
                                 onClicked: restartProc.running = true
                             }
+
+                            Item { width: 1; height: 4 }
+
+                            Text {
+                                text: "实时预览 / PREVIEW"
+                                color: panel.theme.muted
+                                font.family: panel.theme.fontFamily
+                                font.pixelSize: 9
+                                font.letterSpacing: 1.4
+                            }
+
+                            Rectangle {
+                                width: side.width
+                                height: 150
+                                radius: 10
+                                color: panel.theme.card
+                                border.width: 1
+                                border.color: panel.theme.border
+                                clip: true
+
+                                Rectangle {
+                                    x: 18; y: 24
+                                    width: parent.width - 36
+                                    height: parent.height - 48
+                                    radius: Number(panel.app.winState.rounding) || 6
+                                    color: Qt.rgba(0, 0, 0, 0.55)
+                                    border.width: 1
+                                    border.color: Qt.rgba(panel.theme.foreground.r, panel.theme.foreground.g, panel.theme.foreground.b, 0.16)
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: panel.app.winState.class || "focus window"
+                                        color: panel.theme.dim
+                                        font.family: panel.theme.fontFamily
+                                        font.pixelSize: 9
+                                    }
+                                }
+
+                                EffectCanvas {
+                                    anchors.fill: parent
+                                    effectId: panel.app.effect
+                                    effectDir: panel.app.effectDir(panel.app.effect)
+                                    meta: panel.app.findEffect(panel.app.effect)
+                                    time: panel.app.clock
+                                    speed: panel.app.effectiveSpeed
+                                    winPos: Qt.vector2d(18, 24)
+                                    winSize: Qt.vector2d(parent.width - 36, parent.height - 48)
+                                    radius: Number(panel.app.winState.rounding) || 6
+                                    thickness: panel.app.thickness
+                                    brightness: panel.app.effectiveBrightness
+                                    clarity: panel.app.clarity
+                                    density: panel.app.effectiveDensity
+                                    effectOpacity: panel.app.effectOpacity
+                                    accent: panel.app.activeColor
+                                    breathing: panel.app.breathing
+                                    breathDepth: panel.app.breathDepth
+                                    breathSpeed: panel.app.effectiveBreathSpeed
+                                    motion: panel.app.motion
+                                    padding: Math.max(panel.app.padding, panel.app.thickness * 2 + 8)
+                                    edges: panel.app.edgeVector
+                                    seed: panel.app.effectSeed
+                                    generation: panel.app.effectReload
+                                }
+                            }
                         }
 
                         Flickable {
@@ -539,13 +602,13 @@ PanelWindow {
                                 WseSection {
                                     width: contentColumn.width
                                     theme: panel.theme
-                                    title: "系统亮度 / SYSTEM BRIGHTNESS"
-                                    hint: "CPU 与 GPU 负荷取较高者；负荷 100% 时目标为硬件最高亮度。开启会直接修改屏幕背光，关闭或退出时恢复原亮度。"
+                                    title: "亮度接管 / BRIGHTNESS TAKEOVER"
+                                    hint: "应用根据 CPU/GPU 负荷接管动画亮度；最高到 3.0，不修改屏幕背光。"
                                     WseToggle {
                                         width: parent.width
                                         theme: panel.theme
-                                        label: "系统接管屏幕亮度"
-                                        hint: "用焦点进程负载控制背光；请谨慎设置最低亮度。"
+                                        label: "按负载接管动画亮度"
+                                        hint: "CPU/GPU 负荷取较高者；关闭后使用上方的亮度设置。"
                                         checked: panel.app.systemTakeover
                                         onToggled: function(value) { panel.app.setValue("systemTakeover", value) }
                                     }
@@ -553,24 +616,23 @@ PanelWindow {
                                         width: parent.width
                                         theme: panel.theme
                                         label: "接管最低亮度"
-                                        from: 0; to: 100; step: 1; decimals: 0; suffix: "%"
-                                        sourceValue: panel.app.backlightMin
-                                        onMoved: function(v) { panel.app.setValue("backlightMin", v) }
+                                        from: 0; to: 3; step: 0.05; decimals: 2
+                                        sourceValue: panel.app.takeoverMin
+                                        onMoved: function(v) { panel.app.setValue("takeoverMin", v) }
                                     }
                                     Text {
                                         width: parent.width
                                         text: "负载 " + Math.round(Number(panel.app.systemLoadRatio) * 100) + "%"
-                                            + "   ·   屏幕目标 " + panel.app.takeoverPercent + "%"
-                                            + "   ·   硬件上限 100%"
+                                            + "   ·   最低 " + Number(panel.app.takeoverMin).toFixed(2)
+                                            + " → 当前 " + Number(panel.app.effectiveBrightness).toFixed(2)
+                                            + "   ·   上限 3.0"
                                         color: panel.theme.muted
                                         font.family: panel.theme.fontFamily
                                         font.pixelSize: 11
                                     }
                                     Text {
                                         width: parent.width
-                                        text: panel.app.backlightInfo.ready
-                                            ? panel.app.backlightInfo.device + "  当前 " + panel.app.backlightInfo.percent + "%"
-                                            : (panel.app.systemTakeover ? "brightnessctl 未就绪" : "关闭时不会修改背光")
+                                        text: "只修改光晕亮度，不调用 brightnessctl、不改变屏幕背光。"
                                         color: panel.theme.muted
                                         font.family: panel.theme.fontFamily
                                         font.pixelSize: 11
@@ -610,69 +672,6 @@ PanelWindow {
                                             from: 0.2; to: 3; step: 0.05; suffix: "x"
                                             sourceValue: panel.app.breathSpeed
                                             onMoved: function(v) { panel.app.setValue("breathSpeed", v) }
-                                        }
-                                    }
-                                }
-
-                                WseSection {
-                                    width: contentColumn.width
-                                    theme: panel.theme
-                                    title: "实时预览 / LIVE PREVIEW"
-                                    hint: "滑杆会立即作用到上面的真实窗口；这里同时也是一块试色板。"
-                                    Item {
-                                        width: parent.width
-                                        height: 180
-                                        clip: true
-
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: 12
-                                            color: "#060607"
-                                            border.width: 1
-                                            border.color: panel.theme.border
-                                        }
-
-                                        Rectangle {
-                                            x: 42; y: 50
-                                            width: parent.width - 84
-                                            height: 82
-                                            radius: 8
-                                            color: "#0d0d0f"
-                                            border.width: 1
-                                            border.color: Qt.rgba(panel.theme.foreground.r, panel.theme.foreground.g, panel.theme.foreground.b, 0.12)
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: panel.app.winState.class || "focus window"
-                                                color: panel.theme.dim
-                                                font.family: panel.theme.fontFamily
-                                                font.pixelSize: 10
-                                            }
-                                        }
-
-                                        EffectCanvas {
-                                            anchors.fill: parent
-                                            effectId: panel.app.effect
-                                            effectDir: panel.app.effectDir(panel.app.effect)
-                                            meta: panel.app.findEffect(panel.app.effect)
-                                            time: panel.app.clock
-                                            speed: panel.app.effectiveSpeed
-                                            winPos: Qt.vector2d(42, 50)
-                                            winSize: Qt.vector2d(parent.width - 84, 82)
-                                            radius: Number(panel.app.winState.rounding) || 6
-                                            thickness: panel.app.thickness
-                                            brightness: panel.app.effectiveBrightness
-                                            clarity: panel.app.clarity
-                                            density: panel.app.effectiveDensity
-                                            effectOpacity: panel.app.effectOpacity
-                                            accent: panel.app.activeColor
-                                            breathing: panel.app.breathing
-                                            breathDepth: panel.app.breathDepth
-                                            breathSpeed: panel.app.effectiveBreathSpeed
-                                            motion: panel.app.motion
-                                            padding: Math.max(panel.app.padding, panel.app.thickness * 2 + 8)
-                                            edges: panel.app.edgeVector
-                                            seed: panel.app.effectSeed
-                                            generation: panel.app.effectReload
                                         }
                                     }
                                 }

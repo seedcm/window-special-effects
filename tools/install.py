@@ -157,10 +157,6 @@ def install_app() -> None:
     shutil.copy2(ROOT / "tools" / "wse-metrics.py", metrics)
     metrics.chmod(0o755)
     say(str(metrics))
-    brightness = APP_DIR / "wse-brightness.py"
-    shutil.copy2(ROOT / "tools" / "wse-brightness.py", brightness)
-    brightness.chmod(0o755)
-    say(str(brightness))
     BIN_DIR.mkdir(parents=True, exist_ok=True)
     cli_dest = BIN_DIR / "window-effects"
     if cli_dest.is_symlink() or cli_dest.exists():

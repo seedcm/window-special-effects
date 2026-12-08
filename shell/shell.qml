@@ -15,8 +15,6 @@ ShellRoot {
     readonly property string statePath: runtimeDir + "/window-effects-state.json"
     readonly property string metricsPath: (Quickshell.env("WINDOW_EFFECTS_HOME")
         || (home + "/.local/lib/window-effects")) + "/wse-metrics.py"
-    readonly property string brightnessPath: (Quickshell.env("WINDOW_EFFECTS_HOME")
-        || (home + "/.local/lib/window-effects")) + "/wse-brightness.py"
 
     property bool effectsEnabled: true
     property string effect: "glow"
@@ -43,10 +41,7 @@ ShellRoot {
     property real smoothCpuRatio: 0
     property real smoothGpuRatio: 0
     property bool systemTakeover: false
-    property int backlightMin: 20
-    property var backlightInfo: ({ ready: false, device: "", current: 0,
-                                  percent: 0, max: 100, error: "" })
-    property int lastBacklightPercent: -1
+    property real takeoverMin: 1.0
     property real thickness: 3.0
     property real speed: 1.0
     property int padding: 40
@@ -78,13 +73,14 @@ ShellRoot {
         ? density + (3.0 - density) * smoothCoreRatio : density
     readonly property real effectiveSpeed: adaptive
         ? speed + (4.0 - speed) * smoothCpuRatio : speed
-    readonly property real effectiveBrightness: adaptive
-        ? brightness + (3.0 - brightness) * smoothGpuRatio : brightness
+    readonly property real effectiveBrightness: systemTakeover
+        ? takeoverMin + (3.0 - takeoverMin) * systemLoadRatio
+        : (adaptive ? brightness + (3.0 - brightness) * smoothGpuRatio : brightness)
     readonly property real effectiveBreathSpeed: adaptive
         ? breathSpeed + (3.0 - breathSpeed) * smoothGpuRatio : breathSpeed
     readonly property real systemLoadRatio: Math.max(smoothCpuRatio, smoothGpuRatio)
-    readonly property int takeoverPercent: Math.max(0, Math.min(100,
-        Math.round(backlightMin + (100 - backlightMin) * systemLoadRatio)))
+    readonly property real takeoverBrightness: Math.max(0, Math.min(3.0,
+        takeoverMin + (3.0 - takeoverMin) * systemLoadRatio))
     readonly property var edgeVector: {
         switch (position) {
         case "top": return Qt.vector4d(1, 0, 0, 0)
@@ -135,30 +131,6 @@ ShellRoot {
     function markActive() {
         recentlyActive = true
         activityTimer.restart()
-    }
-
-    function applyBrightnessInfo(raw) {
-        var d
-        try { d = JSON.parse(raw) } catch (e) { return }
-        if (!d || typeof d !== "object") return
-        if (d.ok === true) {
-            if (d.percent !== undefined) {
-                var info = Object.assign({}, backlightInfo)
-                info.percent = Number(d.percent) || 0
-                backlightInfo = info
-            }
-            return
-        }
-        if (d.ready === undefined) return
-        backlightInfo = {
-            ready: d.ready === true,
-            device: String(d.device || ""),
-            current: Number(d.current) || 0,
-            percent: Number(d.percent) || 0,
-            max: Number(d.max) || 100,
-            error: String(d.error || "")
-        }
-        lastBacklightPercent = -1
     }
 
     function applyMetrics(raw) {
@@ -235,14 +207,12 @@ ShellRoot {
         else if (key === "adaptive") adaptive = !!value
         else if (key === "systemTakeover") {
             systemTakeover = !!value
-            lastBacklightPercent = -1
             markActive()
             scheduleSave()
             return
         }
-        else if (key === "backlightMin") {
-            backlightMin = Math.round(clamp(Number(value), 0, 100))
-            lastBacklightPercent = -1
+        else if (key === "takeoverMin") {
+            takeoverMin = clamp(Number(value), 0, 3)
         }
         else if (key === "renderer") {
             var r = String(value)
@@ -272,7 +242,7 @@ ShellRoot {
             breathing: breathing,
             breathDepth: breathDepth, breathSpeed: breathSpeed, idleDelay: idleDelay,
             renderer: renderer, motion: motion, adaptive: adaptive,
-            systemTakeover: systemTakeover, backlightMin: backlightMin,
+            systemTakeover: systemTakeover, takeoverMin: takeoverMin,
             thickness: thickness, speed: speed,
             padding: padding, fps: fps, fullscreen: fullscreen, idlePause: idlePause
         }
@@ -304,7 +274,7 @@ ShellRoot {
             motion = String(d.motion)
         if (d.adaptive !== undefined) adaptive = !!d.adaptive
         if (d.systemTakeover !== undefined) systemTakeover = !!d.systemTakeover
-        if (d.backlightMin !== undefined) backlightMin = Math.round(clamp(Number(d.backlightMin), 0, 100))
+        if (d.takeoverMin !== undefined) takeoverMin = clamp(Number(d.takeoverMin), 0, 3)
         if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
         if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
         if (d.padding !== undefined) padding = Math.round(clamp(Number(d.padding), 0, 96))
@@ -428,8 +398,8 @@ ShellRoot {
             effective: { density: effectiveDensity, speed: effectiveSpeed,
                          brightness: effectiveBrightness,
                          breathSpeed: effectiveBreathSpeed },
-            backlight: { takeover: systemTakeover, min: backlightMin,
-                         target: takeoverPercent, info: backlightInfo }
+            takeover: { enabled: systemTakeover, min: takeoverMin,
+                        load: systemLoadRatio, brightness: effectiveBrightness }
         }
     }
 
@@ -443,30 +413,6 @@ ShellRoot {
         running: root.adaptive || root.systemTakeover
         stdout: SplitParser {
             onRead: function(line) { root.applyMetrics(line) }
-        }
-    }
-
-    Process {
-        id: brightnessProcess
-        command: ["python3", root.brightnessPath]
-        running: root.systemTakeover
-        stdinEnabled: true
-        stdout: SplitParser {
-            onRead: function(line) { root.applyBrightnessInfo(line) }
-        }
-    }
-
-    Timer {
-        id: brightnessTimer
-        interval: 400
-        repeat: true
-        running: root.systemTakeover
-        onTriggered: {
-            if (!root.backlightInfo.ready || !root.systemTakeover) return
-            var target = root.takeoverPercent
-            if (target === root.lastBacklightPercent) return
-            root.lastBacklightPercent = target
-            brightnessProcess.write("set " + target + "\n")
         }
     }
 
@@ -492,7 +438,6 @@ ShellRoot {
     }
 
     onSystemTakeoverChanged: {
-        lastBacklightPercent = -1
         if (!systemTakeover && !adaptive) {
             smoothCoreRatio = 0
             smoothCpuRatio = 0
@@ -757,7 +702,7 @@ ShellRoot {
             else if (k === "brightness" || k === "clarity" || k === "density" || k === "opacity"
                      || k === "thickness" || k === "speed" || k === "padding" || k === "fps"
                      || k === "breathDepth" || k === "breathSpeed" || k === "idleDelay"
-                     || k === "backlightMin")
+                     || k === "takeoverMin")
                 root.setValue(k, Number(value))
             else
                 root.setValue(k, String(value))
