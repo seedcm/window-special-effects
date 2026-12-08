@@ -500,7 +500,10 @@ PanelWindow {
                                         }
                                         Text {
                                             width: parent.width
-                                            text: "CPU " + Math.round(Number(panel.app.metrics.cpu) || 0) + "%"
+                                            text: "CPU " + Math.round(panel.app.fpsInfo.stateAvailable && panel.app.fpsInfo.cpuAvailable
+                                                    ? panel.app.fpsInfo.cpu : panel.app.metrics.cpu) + "%"
+                                                + (panel.app.fpsInfo.stateAvailable && panel.app.fpsInfo.cpuTemp > 0
+                                                    ? " " + Math.round(panel.app.fpsInfo.cpuTemp) + "°C" : "")
                                                 + "   ·   速度 " + Number(panel.app.speed).toFixed(2)
                                                 + " → " + Number(panel.app.effectiveSpeed).toFixed(2)
                                             color: panel.theme.muted
@@ -509,9 +512,21 @@ PanelWindow {
                                         }
                                         Text {
                                             width: parent.width
-                                            text: "GPU " + Math.round(Number(panel.app.metrics.gpu) || 0) + "%"
+                                            text: "GPU " + Math.round(panel.app.fpsInfo.stateAvailable && panel.app.fpsInfo.gpuAvailable
+                                                    ? panel.app.fpsInfo.gpu : panel.app.metrics.gpu) + "%"
+                                                + (panel.app.fpsInfo.stateAvailable && panel.app.fpsInfo.gpuTemp > 0
+                                                    ? " " + Math.round(panel.app.fpsInfo.gpuTemp) + "°C" : "")
                                                 + "   ·   亮度 " + Number(panel.app.brightness).toFixed(2)
                                                 + " → " + Number(panel.app.effectiveBrightness).toFixed(2)
+                                            color: panel.theme.muted
+                                            font.family: panel.theme.fontFamily
+                                            font.pixelSize: 11
+                                        }
+                                        Text {
+                                            visible: panel.app.fpsInfo.stateAvailable
+                                            width: parent.width
+                                            text: "MEM " + Math.round(Number(panel.app.fpsInfo.mem) || 0) + "%"
+                                                + "   ·   数据源 system-fps-show"
                                             color: panel.theme.muted
                                             font.family: panel.theme.fontFamily
                                             font.pixelSize: 11

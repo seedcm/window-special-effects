@@ -111,14 +111,28 @@ Quickshell 通过 FileView 直接监听 runtime/system-fps-show/state.json，不
 - display.refresh_hz：显示器刷新率，用于展示。
 - generated_at：超过 5 秒未更新则视为不可用，保护系数回到 1。
 - fps.source：探针或 MangoHud 来源。
+- cpu.process_percent / cpu.temperature_c：焦点进程 CPU 负荷与封装温度。
+- gpu.process_percent 或 gpu.system_percent / gpu.global_temperature_c：GPU 负荷与温度；进程级不可用时取设备级。
+- memory.system_percent：整机内存占用。
 
-fpsFollow 必须同时满足 systemTakeover 才生效。目标 FPS 默认 60，可调 30–240：
+所有映射都必须同时满足 systemTakeover：
+
+| 数据 | 目标参数 | 规则 |
+| --- | --- | --- |
+| CPU 进程占用 | 速度 | 越高越快，100% 到上限 4.0 |
+| GPU 占用（进程优先，否则设备） | 亮度 | 越高越亮，100% 到上限 3.0 |
+| CPU/GPU 温度 | 速度/密度/亮度 | 75°C 起线性降载，最多 30–35% |
+| 内存系统占用 | 密度 | 80% 起线性压力，最多降低 20% |
+| 焦点 FPS | 密度/速度 | 低于目标 FPS 时按比例降低 |
+| CPU 核心占用数 | 密度 | 由本地进程采样器统计，因为 fps-show 不暴露已用核心数 |
+
+FPS 目标默认 60，可调 30–240：
 
     ratio = min(1, fps / fpsTarget)
     densityFactor = 0.55 + 0.45 * ratio
     speedFactor   = 0.70 + 0.30 * ratio
 
-FPS 不可用时 ratio=1，不改变参数。FPS 变化同样经过 0.7 秒平滑。
+FPS 或 system-fps-show 数据不可用时回退到本地 metrics 或基础值。所有变化经过 0.7 秒平滑。
 
 ## 亮度接管子项
 

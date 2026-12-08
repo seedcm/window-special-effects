@@ -30,7 +30,9 @@ ShellRoot {
     property bool systemTakeover: true
     property bool fpsFollow: true
     property int fpsTarget: 60
-    property var fpsInfo: ({ available: false, value: 0, frametime: 0,
+    property var fpsInfo: ({ available: false, stateAvailable: false, value: 0,
+                            frametime: 0, cpu: 0, cpuAvailable: false, cpuTemp: 0,
+                            gpu: 0, gpuAvailable: false, gpuTemp: 0, mem: 0,
                             source: "", refresh: 0, windowClass: "", generatedAt: 0 })
     readonly property color activeColor: randomColorActive ? animatedColor : effectColor
     property bool breathing: true
@@ -79,6 +81,16 @@ ShellRoot {
     readonly property real fpsRatioTarget: fpsFollowActive && fpsInfo.available
         ? Math.max(0, Math.min(1, Number(fpsInfo.value) / Math.max(1, fpsTarget)))
         : 1.0
+    readonly property real sourceCpuRatio: fpsInfo.stateAvailable && fpsInfo.cpuAvailable
+        ? Math.max(0, Math.min(1, Number(fpsInfo.cpu) / 100.0)) : metricCpuRatio
+    readonly property real sourceGpuRatio: fpsInfo.stateAvailable && fpsInfo.gpuAvailable
+        ? Math.max(0, Math.min(1, Number(fpsInfo.gpu) / 100.0)) : metricGpuRatio
+    readonly property real cpuThermal: fpsInfo.stateAvailable && Number(fpsInfo.cpuTemp) > 0
+        ? Math.max(0, Math.min(1, (Number(fpsInfo.cpuTemp) - 75.0) / 20.0)) : 0
+    readonly property real gpuThermal: fpsInfo.stateAvailable && Number(fpsInfo.gpuTemp) > 0
+        ? Math.max(0, Math.min(1, (Number(fpsInfo.gpuTemp) - 75.0) / 20.0)) : 0
+    readonly property real memoryPressure: fpsInfo.stateAvailable && Number(fpsInfo.mem) > 0
+        ? Math.max(0, Math.min(1, (Number(fpsInfo.mem) - 80.0) / 15.0)) : 0
     readonly property real metricCoreRatio: Math.max(0, Math.min(1, Number(metrics.coreRatio) || 0))
     readonly property real metricCpuRatio: Math.max(0, Math.min(1, Number(metrics.cpuRatio) || 0))
     readonly property real metricGpuRatio: Math.max(0, Math.min(1, Number(metrics.gpuRatio) || 0))
@@ -86,13 +98,16 @@ ShellRoot {
     // its configured maximum as the metric reaches 100%.
     readonly property real effectiveDensity: (adaptiveActive
         ? density + (3.0 - density) * smoothCoreRatio : density)
+        * (adaptiveActive ? 1.0 - 0.30 * cpuThermal - 0.20 * memoryPressure : 1.0)
         * (fpsFollowActive ? 0.55 + 0.45 * smoothFpsRatio : 1.0)
     readonly property real effectiveSpeed: (adaptiveActive
         ? speed + (4.0 - speed) * smoothCpuRatio : speed)
+        * (adaptiveActive ? 1.0 - 0.35 * cpuThermal : 1.0)
         * (fpsFollowActive ? 0.70 + 0.30 * smoothFpsRatio : 1.0)
-    readonly property real effectiveBrightness: brightnessTakeoverActive
+    readonly property real effectiveBrightness: (brightnessTakeoverActive
         ? takeoverMin + (3.0 - takeoverMin) * systemLoadRatio
-        : (adaptiveActive ? brightness + (3.0 - brightness) * smoothGpuRatio : brightness)
+        : (adaptiveActive ? brightness + (3.0 - brightness) * smoothGpuRatio : brightness))
+        * (systemTakeover ? 1.0 - 0.35 * gpuThermal : 1.0)
     readonly property real systemLoadRatio: Math.max(smoothCpuRatio, smoothGpuRatio)
     readonly property real takeoverBrightness: Math.max(0, Math.min(3.0,
         takeoverMin + (3.0 - takeoverMin) * systemLoadRatio))
@@ -165,12 +180,30 @@ ShellRoot {
         try { d = JSON.parse(raw) } catch (e) { return }
         if (!d || typeof d !== "object") return
         var f = d.fps || ({})
+        var c = d.cpu || ({})
+        var g = d.gpu || ({})
+        var m = d.memory || ({})
         var generated = Number(d.generated_at) || 0
         var fresh = generated <= 0 || (Date.now() / 1000 - generated < 5)
+        var cpuRaw = c.process_percent
+        if (cpuRaw === null || cpuRaw === undefined) cpuRaw = c.system_percent
+        var gpuRaw = g.process_percent
+        if (gpuRaw === null || gpuRaw === undefined) gpuRaw = g.system_percent
+        if (gpuRaw === null || gpuRaw === undefined) gpuRaw = g.global_percent
+        var gpuTemp = g.global_temperature_c
+        if (gpuTemp === null || gpuTemp === undefined) gpuTemp = g.temperature_c
         fpsInfo = {
             available: fresh && f.available === true,
+            stateAvailable: fresh,
             value: Number(f.value) || 0,
             frametime: Number(f.frametime_ms) || 0,
+            cpu: Number(cpuRaw) || 0,
+            cpuAvailable: cpuRaw !== null && cpuRaw !== undefined,
+            cpuTemp: Number(c.temperature_c) || 0,
+            gpu: Number(gpuRaw) || 0,
+            gpuAvailable: gpuRaw !== null && gpuRaw !== undefined,
+            gpuTemp: Number(gpuTemp) || 0,
+            mem: Number(m.system_percent) || 0,
             source: String(f.source || ""),
             refresh: Number(d.display && d.display.refresh_hz) || 0,
             windowClass: String(d.window && d.window.class || ""),
@@ -179,7 +212,9 @@ ShellRoot {
     }
 
     function clearFpsState() {
-        fpsInfo = { available: false, value: 0, frametime: 0,
+        fpsInfo = { available: false, stateAvailable: false, value: 0,
+                    frametime: 0, cpu: 0, cpuAvailable: false, cpuTemp: 0,
+                    gpu: 0, gpuAvailable: false, gpuTemp: 0, mem: 0,
                     source: "", refresh: 0, windowClass: "", generatedAt: 0 }
     }
 
@@ -465,9 +500,11 @@ ShellRoot {
             adaptive: adaptive, metrics: metrics, randomColor: randomColor,
             systemTakeover: systemTakeover, brightnessTakeover: brightnessTakeover,
             fpsFollow: fpsFollow, fpsTarget: fpsTarget,
-            fps: { available: fpsInfo.available, value: fpsInfo.value,
-                   target: fpsTarget, ratio: fpsRatioTarget,
-                   source: fpsInfo.source, refresh: fpsInfo.refresh },
+            fps: { available: fpsInfo.available, stateAvailable: fpsInfo.stateAvailable,
+                   value: fpsInfo.value, target: fpsTarget, ratio: fpsRatioTarget,
+                   cpu: fpsInfo.cpu, cpuAvailable: fpsInfo.cpuAvailable, cpuTemp: fpsInfo.cpuTemp,
+                   gpu: fpsInfo.gpu, gpuAvailable: fpsInfo.gpuAvailable, gpuTemp: fpsInfo.gpuTemp,
+                   mem: fpsInfo.mem, source: fpsInfo.source, refresh: fpsInfo.refresh },
             activeColor: String(activeColor),
             effective: { density: effectiveDensity, speed: effectiveSpeed,
                          brightness: effectiveBrightness },
@@ -590,14 +627,14 @@ ShellRoot {
         repeat: true
         running: (root.systemMetricsActive || root.fpsFollowActive)
             && (Math.abs(root.metricCoreRatio - root.smoothCoreRatio) > 0.002
-                || Math.abs(root.metricCpuRatio - root.smoothCpuRatio) > 0.002
-                || Math.abs(root.metricGpuRatio - root.smoothGpuRatio) > 0.002
+                || Math.abs(root.sourceCpuRatio - root.smoothCpuRatio) > 0.002
+                || Math.abs(root.sourceGpuRatio - root.smoothGpuRatio) > 0.002
                 || Math.abs(root.fpsRatioTarget - root.smoothFpsRatio) > 0.002)
         onTriggered: {
             var alpha = 1.0 - Math.exp(-0.05 / 0.70)
             root.smoothCoreRatio += (root.metricCoreRatio - root.smoothCoreRatio) * alpha
-            root.smoothCpuRatio += (root.metricCpuRatio - root.smoothCpuRatio) * alpha
-            root.smoothGpuRatio += (root.metricGpuRatio - root.smoothGpuRatio) * alpha
+            root.smoothCpuRatio += (root.sourceCpuRatio - root.smoothCpuRatio) * alpha
+            root.smoothGpuRatio += (root.sourceGpuRatio - root.smoothGpuRatio) * alpha
             root.smoothFpsRatio += (root.fpsRatioTarget - root.smoothFpsRatio) * alpha
         }
     }

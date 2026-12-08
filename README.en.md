@@ -15,11 +15,12 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - Edges: all four, single edge, or opposite pairs; screen reserved areas are handled.
 - Brightness, clarity, density, opacity, edge width, glow extent, speed, FPS, fullscreen, idle pause.
 - **Custom color**: 8 presets and a HEX field; the random-color sub-option under system takeover smoothly changes every 6–13 s, and manually picking a color disables it.
+- **system-fps-show integration**: reads focused-window CPU load/temperature, GPU load/temperature, memory usage and FPS; maps them to speed, brightness, thermal derating, memory-pressure density and low-FPS protection. Falls back to local process sampling when data is unavailable.
 - **Breathing**: on/off with adjustable depth and speed; changes glow intensity/reach, not window geometry.
 - **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
 - **Motion**: clockwise, counter-clockwise, or gather the bright part toward the left/right/top/bottom edge.
-- **System takeover master switch**: when enabled, it owns CPU/GPU adaptation, random color, animation brightness takeover and system-fps-show FPS protection. When disabled, every value and the color come from your manual settings. Breathing speed is always manual. Transitions ease over ~0.7 s.
+- **System takeover master switch**: when enabled, it owns CPU/GPU adaptation, thermal/memory derating, random color, animation brightness takeover and system-fps-show FPS protection. When disabled, every value and the color come from your manual settings. Breathing speed is always manual. Transitions ease over ~0.7 s.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 

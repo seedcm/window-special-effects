@@ -479,10 +479,17 @@ def cmd_status(args) -> int:
           f"自适应 {'开' if adaptive_on else '关'}")
     metrics = state.get("metrics", {}) if isinstance(state, dict) else {}
     effective = state.get("effective", {}) if isinstance(state, dict) else {}
+    fps = state.get("fps", {}) if isinstance(state, dict) else {}
+    cpu_show = fps.get("cpu") if fps.get("stateAvailable") and fps.get("cpuAvailable") else metrics.get("cpu", 0)
+    gpu_show = fps.get("gpu") if fps.get("stateAvailable") and fps.get("gpuAvailable") else metrics.get("gpu", 0)
+    cpu_temp = f" {round(float(fps.get('cpuTemp', 0)))}°C" if fps.get("stateAvailable") and fps.get("cpuTemp") else ""
+    gpu_temp = f" {round(float(fps.get('gpuTemp', 0)))}°C" if fps.get("stateAvailable") and fps.get("gpuTemp") else ""
+    mem = f"  MEM {round(float(fps.get('mem', 0)))}%" if fps.get("stateAvailable") else ""
+    source = "  (system-fps-show)" if fps.get("stateAvailable") else ""
     if master and (cfg.get("adaptive", True) or cfg.get("brightnessTakeover", False)) \
-            and isinstance(metrics, dict) and metrics:
+            and isinstance(metrics, dict):
         print(f"  核心 {metrics.get('cores', 0)}/{metrics.get('totalCores', 0)}  "
-              f"CPU {metrics.get('cpu', 0)}%  GPU {metrics.get('gpu', 0)}%  "
+              f"CPU {round(float(cpu_show))}%{cpu_temp}  GPU {round(float(gpu_show))}%{gpu_temp}{mem}{source}  "
               f"→ 密集度 {round(float(effective.get('density', cfg.get('density', 1))), 2)}  "
               f"速度 {round(float(effective.get('speed', cfg.get('speed', 1))), 2)}  "
               f"亮度 {round(float(effective.get('brightness', cfg.get('brightness', 1))), 2)}")
