@@ -39,7 +39,8 @@ class ConfigTest(unittest.TestCase):
         for key in ("enabled", "effect", "position", "brightness", "clarity",
                     "density", "opacity", "color", "breathing", "breathDepth",
                     "breathSpeed", "idleDelay", "renderer", "motion", "adaptive",
-                    "thickness", "speed", "padding", "fps", "idlePause"):
+                    "systemTakeover", "backlightMin", "thickness", "speed",
+                    "padding", "fps", "idlePause"):
             self.assertIn(key, wse.DEFAULTS)
 
     def test_parse_values(self):

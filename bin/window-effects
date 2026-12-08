@@ -44,6 +44,8 @@ DEFAULTS = {
     "renderer": "gpu",
     "motion": "cw",
     "adaptive": True,
+    "systemTakeover": False,
+    "backlightMin": 20,
     "thickness": 3.0,
     "speed": 1.0,
     "padding": 40,
@@ -68,6 +70,8 @@ SETTABLE = {
     "renderer": ("choice", None, None),
     "motion": ("choice", None, None),
     "adaptive": ("bool", None, None),
+    "systemTakeover": ("bool", None, None),
+    "backlightMin": ("int", 0, 100),
     "thickness": ("float", 1.0, 20.0),
     "speed": ("float", 0.1, 4.0),
     "padding": ("int", 0, 96),
@@ -467,6 +471,12 @@ def cmd_status(args) -> int:
               f"速度 {round(float(effective.get('speed', cfg.get('speed', 1))), 2)}  "
               f"亮度 {round(float(effective.get('brightness', cfg.get('brightness', 1))), 2)}  "
               f"呼吸速度 {round(float(effective.get('breathSpeed', cfg.get('breathSpeed', 1))), 2)}x")
+    backlight = state.get("backlight", {}) if isinstance(state, dict) else {}
+    if cfg.get("systemTakeover", False):
+        info = backlight.get("info", {}) if isinstance(backlight, dict) else {}
+        print(f"系统接管 屏幕目标 {backlight.get('target', 0)}%  "
+              f"硬件上限 100%  设备 {info.get('device', '?')}  "
+              f"当前 {info.get('percent', 0)}%")
     win = state.get("window", {}) if isinstance(state, dict) else {}
     if isinstance(state, dict) and state.get("active") and isinstance(win, dict):
         print(f"焦点：{win.get('class', '?')}  {win.get('w', 0)}×{win.get('h', 0)} @ {win.get('x', 0)},{win.get('y', 0)}")

@@ -36,6 +36,12 @@ Item {
         hex.text = String(c).toUpperCase()
     }
 
+    function randomize() {
+        var c = String(Qt.hsla(Math.random(), 0.62, 0.58, 1))
+        if (c.length > 7) c = c.substring(0, 7)
+        root.pickPreset(c)
+    }
+
     onValueChanged: if (hex && !hex.activeFocus) hex.text = String(value).toUpperCase()
 
     Column {
@@ -100,6 +106,24 @@ Item {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.applyHex()
+                }
+            }
+            Rectangle {
+                width: 46; height: 34; radius: 8
+                color: root.theme.card
+                border.width: 1
+                border.color: root.theme.border
+                Text {
+                    anchors.centerIn: parent
+                    text: "随机"
+                    color: root.theme.foreground
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 11
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.randomize()
                 }
             }
             Rectangle {

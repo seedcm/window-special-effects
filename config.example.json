@@ -20,5 +20,7 @@
   "idleDelay": 2.2,
   "renderer": "gpu",
   "motion": "cw",
-  "adaptive": true
+  "adaptive": true,
+  "systemTakeover": false,
+  "backlightMin": 20
 }

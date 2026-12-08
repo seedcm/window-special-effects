@@ -531,6 +531,47 @@ PanelWindow {
                                 WseSection {
                                     width: contentColumn.width
                                     theme: panel.theme
+                                    title: "系统亮度 / SYSTEM BRIGHTNESS"
+                                    hint: "CPU 与 GPU 负荷取较高者；负荷 100% 时目标为硬件最高亮度。开启会直接修改屏幕背光，关闭或退出时恢复原亮度。"
+                                    WseToggle {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        label: "系统接管屏幕亮度"
+                                        hint: "用焦点进程负载控制背光；请谨慎设置最低亮度。"
+                                        checked: panel.app.systemTakeover
+                                        onToggled: function(value) { panel.app.setValue("systemTakeover", value) }
+                                    }
+                                    WseSlider {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        label: "接管最低亮度"
+                                        from: 0; to: 100; step: 1; decimals: 0; suffix: "%"
+                                        sourceValue: panel.app.backlightMin
+                                        onMoved: function(v) { panel.app.setValue("backlightMin", v) }
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        text: "负载 " + Math.round(Number(panel.app.systemLoadRatio) * 100) + "%"
+                                            + "   ·   屏幕目标 " + panel.app.takeoverPercent + "%"
+                                            + "   ·   硬件上限 100%"
+                                        color: panel.theme.muted
+                                        font.family: panel.theme.fontFamily
+                                        font.pixelSize: 11
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        text: panel.app.backlightInfo.ready
+                                            ? panel.app.backlightInfo.device + "  当前 " + panel.app.backlightInfo.percent + "%"
+                                            : (panel.app.systemTakeover ? "brightnessctl 未就绪" : "关闭时不会修改背光")
+                                        color: panel.theme.muted
+                                        font.family: panel.theme.fontFamily
+                                        font.pixelSize: 11
+                                    }
+                                }
+
+                                WseSection {
+                                    width: contentColumn.width
+                                    theme: panel.theme
                                     title: "呼吸 / BREATH"
                                     hint: "让光晕缓慢起伏；深度和速度都可以调。"
                                     WseToggle {

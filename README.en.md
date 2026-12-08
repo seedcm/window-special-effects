@@ -14,16 +14,21 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - **Low usage**: 30 fps by default; with breathing off the frame timer stops after the idle delay (0%). With breathing on it keeps a low-rate 8 fps pulse (~1%).
 - Edges: all four, single edge, or opposite pairs; screen reserved areas are handled.
 - Brightness, clarity, density, opacity, edge width, glow extent, speed, FPS, fullscreen, idle pause.
-- **Custom color**: 8 presets plus a HEX field, applied to the sweep, halo and border.
+- **Custom color**: 8 presets, a random-color button and a HEX field, applied to the sweep, halo and border.
 - **Breathing**: on/off with adjustable depth and speed; changes glow intensity/reach, not window geometry.
 - **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
 - **Motion**: clockwise, counter-clockwise, or gather the bright part toward the left/right/top/bottom edge.
 - **Adaptive**: uses your current density/speed/brightness/breath-speed as baselines and scales them with focused-process CPU cores, CPU load and GPU load; GPU load also speeds up breathing. Changes ease in over ~0.7 s.
+- **System backlight takeover**: optional. Takes max(CPU, GPU) load, ramps the screen backlight from a minimum to the hardware maximum, and restores the original brightness when disabled or on exit.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 
 ![Settings](docs/screenshots/settings.jpg)
+
+![Adaptive](docs/screenshots/settings-adaptive.jpg)
+
+![System brightness](docs/screenshots/settings-system.jpg)
 
 ## Requirements
 
@@ -31,6 +36,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - Quickshell 0.3.2+, Qt 6.12
 - qsb (qt6-shadertools) only when editing shaders; install.sh tries to fetch it
 - Optional NVIDIA GPU with a working driver
+- brightnessctl for system backlight takeover
 
 ## Install
 
@@ -81,7 +87,7 @@ The installer copies the runtime, installs the CLI and GPU launcher, seeds the G
     window-effects reload
     window-effects doctor
 
-Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, thickness, speed, padding, fps, fullscreen, idlePause.
+Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, backlightMin, thickness, speed, padding, fps, fullscreen, idlePause.
 
 ## GPU
 

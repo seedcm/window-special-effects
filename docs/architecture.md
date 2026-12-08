@@ -99,6 +99,16 @@ GPU 负荷同时驱动呼吸速度：GPU 100% 时呼吸速度到 3x。
 
 指标每 1 秒更新一次；QML 用 50ms 的指数平滑把三个比例过渡到目标值（时间常数约 0.7 秒），所以 CPU/GPU 突变不会让密度、速度、亮度或呼吸速度瞬间跳变。关闭“自适应”后立即改用基础值，指标进程也会停止。
 
+## 系统屏幕亮度接管
+
+设置里的“系统接管屏幕亮度”是可选的系统背光控制，不是光晕亮度。
+
+- 指标取焦点进程的 max(CPU 负荷, GPU 负荷)。
+- 目标背光 = backlightMin + (100 - backlightMin) * loadRatio。
+- 目标经 0.7 秒平滑后，由 QML 以最多 400ms 一次写给 wse-brightness.py。
+- 助手启动时用 brightnessctl 记录原背光；收到 set 时设置百分比；stdin EOF、SIGTERM 或正常退出时恢复原值。
+- 默认关闭；最低亮度默认 20%，请谨慎设置 0。
+
 ## 渲染器
 
 ~/.local/lib/window-effects/run-window-effects 是启动器，读取 config.json 的 renderer：

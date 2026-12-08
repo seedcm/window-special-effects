@@ -15,6 +15,8 @@ ShellRoot {
     readonly property string statePath: runtimeDir + "/window-effects-state.json"
     readonly property string metricsPath: (Quickshell.env("WINDOW_EFFECTS_HOME")
         || (home + "/.local/lib/window-effects")) + "/wse-metrics.py"
+    readonly property string brightnessPath: (Quickshell.env("WINDOW_EFFECTS_HOME")
+        || (home + "/.local/lib/window-effects")) + "/wse-brightness.py"
 
     property bool effectsEnabled: true
     property string effect: "glow"
@@ -37,6 +39,11 @@ ShellRoot {
     property real smoothCoreRatio: 0
     property real smoothCpuRatio: 0
     property real smoothGpuRatio: 0
+    property bool systemTakeover: false
+    property int backlightMin: 20
+    property var backlightInfo: ({ ready: false, device: "", current: 0,
+                                  percent: 0, max: 100, error: "" })
+    property int lastBacklightPercent: -1
     property real thickness: 3.0
     property real speed: 1.0
     property int padding: 40
@@ -72,6 +79,9 @@ ShellRoot {
         ? brightness + (3.0 - brightness) * smoothGpuRatio : brightness
     readonly property real effectiveBreathSpeed: adaptive
         ? breathSpeed + (3.0 - breathSpeed) * smoothGpuRatio : breathSpeed
+    readonly property real systemLoadRatio: Math.max(smoothCpuRatio, smoothGpuRatio)
+    readonly property int takeoverPercent: Math.max(0, Math.min(100,
+        Math.round(backlightMin + (100 - backlightMin) * systemLoadRatio)))
     readonly property var edgeVector: {
         switch (position) {
         case "top": return Qt.vector4d(1, 0, 0, 0)
@@ -112,6 +122,30 @@ ShellRoot {
     function markActive() {
         recentlyActive = true
         activityTimer.restart()
+    }
+
+    function applyBrightnessInfo(raw) {
+        var d
+        try { d = JSON.parse(raw) } catch (e) { return }
+        if (!d || typeof d !== "object") return
+        if (d.ok === true) {
+            if (d.percent !== undefined) {
+                var info = Object.assign({}, backlightInfo)
+                info.percent = Number(d.percent) || 0
+                backlightInfo = info
+            }
+            return
+        }
+        if (d.ready === undefined) return
+        backlightInfo = {
+            ready: d.ready === true,
+            device: String(d.device || ""),
+            current: Number(d.current) || 0,
+            percent: Number(d.percent) || 0,
+            max: Number(d.max) || 100,
+            error: String(d.error || "")
+        }
+        lastBacklightPercent = -1
     }
 
     function applyMetrics(raw) {
@@ -168,6 +202,17 @@ ShellRoot {
             if (modes.indexOf(String(value)) >= 0) motion = String(value)
         }
         else if (key === "adaptive") adaptive = !!value
+        else if (key === "systemTakeover") {
+            systemTakeover = !!value
+            lastBacklightPercent = -1
+            markActive()
+            scheduleSave()
+            return
+        }
+        else if (key === "backlightMin") {
+            backlightMin = Math.round(clamp(Number(value), 0, 100))
+            lastBacklightPercent = -1
+        }
         else if (key === "renderer") {
             var r = String(value)
             if ((r === "gpu" || r === "cpu") && r !== renderer) {
@@ -195,6 +240,7 @@ ShellRoot {
             opacity: effectOpacity, color: effectColor, breathing: breathing,
             breathDepth: breathDepth, breathSpeed: breathSpeed, idleDelay: idleDelay,
             renderer: renderer, motion: motion, adaptive: adaptive,
+            systemTakeover: systemTakeover, backlightMin: backlightMin,
             thickness: thickness, speed: speed,
             padding: padding, fps: fps, fullscreen: fullscreen, idlePause: idlePause
         }
@@ -224,6 +270,8 @@ ShellRoot {
         if (["cw", "ccw", "left", "right", "top", "bottom"].indexOf(String(d.motion)) >= 0)
             motion = String(d.motion)
         if (d.adaptive !== undefined) adaptive = !!d.adaptive
+        if (d.systemTakeover !== undefined) systemTakeover = !!d.systemTakeover
+        if (d.backlightMin !== undefined) backlightMin = Math.round(clamp(Number(d.backlightMin), 0, 100))
         if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
         if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
         if (d.padding !== undefined) padding = Math.round(clamp(Number(d.padding), 0, 96))
@@ -345,7 +393,9 @@ ShellRoot {
             adaptive: adaptive, metrics: metrics,
             effective: { density: effectiveDensity, speed: effectiveSpeed,
                          brightness: effectiveBrightness,
-                         breathSpeed: effectiveBreathSpeed }
+                         breathSpeed: effectiveBreathSpeed },
+            backlight: { takeover: systemTakeover, min: backlightMin,
+                         target: takeoverPercent, info: backlightInfo }
         }
     }
 
@@ -356,14 +406,48 @@ ShellRoot {
     Process {
         id: metricsProcess
         command: ["python3", root.metricsPath, "--interval", "1.0"]
-        running: root.adaptive
+        running: root.adaptive || root.systemTakeover
         stdout: SplitParser {
             onRead: function(line) { root.applyMetrics(line) }
         }
     }
 
+    Process {
+        id: brightnessProcess
+        command: ["python3", root.brightnessPath]
+        running: root.systemTakeover
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: function(line) { root.applyBrightnessInfo(line) }
+        }
+    }
+
+    Timer {
+        id: brightnessTimer
+        interval: 400
+        repeat: true
+        running: root.systemTakeover
+        onTriggered: {
+            if (!root.backlightInfo.ready || !root.systemTakeover) return
+            var target = root.takeoverPercent
+            if (target === root.lastBacklightPercent) return
+            root.lastBacklightPercent = target
+            brightnessProcess.write("set " + target + "\n")
+        }
+    }
+
     onAdaptiveChanged: {
-        if (!adaptive) {
+        if (!adaptive && !systemTakeover) {
+            smoothCoreRatio = 0
+            smoothCpuRatio = 0
+            smoothGpuRatio = 0
+        }
+        markActive()
+    }
+
+    onSystemTakeoverChanged: {
+        lastBacklightPercent = -1
+        if (!systemTakeover && !adaptive) {
             smoothCoreRatio = 0
             smoothCpuRatio = 0
             smoothGpuRatio = 0
@@ -417,7 +501,8 @@ ShellRoot {
         id: adaptiveSmoother
         interval: 50
         repeat: true
-        running: root.adaptive && (root.effectsVisible || root.settingsOpen)
+        running: ((root.adaptive && (root.effectsVisible || root.settingsOpen))
+                  || root.systemTakeover)
             && (Math.abs(root.metricCoreRatio - root.smoothCoreRatio) > 0.002
                 || Math.abs(root.metricCpuRatio - root.smoothCpuRatio) > 0.002
                 || Math.abs(root.metricGpuRatio - root.smoothGpuRatio) > 0.002)
@@ -601,13 +686,14 @@ ShellRoot {
             var k = String(key)
             var b = value === true || value === "true" || value === "on" || value === "1"
             if (k === "enabled" || k === "fullscreen" || k === "idlePause"
-                || k === "breathing" || k === "adaptive")
+                || k === "breathing" || k === "adaptive" || k === "systemTakeover")
                 root.setValue(k, b)
             else if (k === "renderer")
                 root.setValue(k, String(value))
             else if (k === "brightness" || k === "clarity" || k === "density" || k === "opacity"
                      || k === "thickness" || k === "speed" || k === "padding" || k === "fps"
-                     || k === "breathDepth" || k === "breathSpeed" || k === "idleDelay")
+                     || k === "breathDepth" || k === "breathSpeed" || k === "idleDelay"
+                     || k === "backlightMin")
                 root.setValue(k, Number(value))
             else
                 root.setValue(k, String(value))

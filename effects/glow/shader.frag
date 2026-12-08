@@ -63,7 +63,9 @@ void main() {
   // 0 = clockwise, 1 = counter-clockwise, 2..5 = gather toward left/right/top/bottom.
   float direction = (uMotion > 0.5 && uMotion < 1.5) ? -1.0 : 1.0;
   float sweep = pow(0.5 + 0.5 * cos(ang * lobes - uTime * 1.70 * direction + uSeed), sharp);
-  float sweep2 = pow(0.5 + 0.5 * cos(ang * (lobes + 1.0) + uTime * 0.90 * direction + 2.0), sharp * 1.4) * 0.55;
+  // The secondary highlight must travel in the same direction as the primary;
+  // the old opposite sign made the glow appear to reverse mid-animation.
+  float sweep2 = pow(0.5 + 0.5 * cos(ang * (lobes + 1.0) - uTime * 0.90 * direction + 2.0), sharp * 1.4) * 0.55;
   float motionMask = 1.0;
 
   if (uMotion > 1.5) {
