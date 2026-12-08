@@ -440,6 +440,12 @@ ShellRoot {
         var invalid = hasFocus && (Number(next.w) <= 4 || Number(next.h) <= 4)
         var newFocus = hasFocus && !hadFocus
 
+        // A closed last window must leave no stale layer behind.
+        if (!hasFocus) {
+            effectReveal = 0
+            revealAnim.stop()
+        }
+
         // Do not show the surface sliding from the old window to the new one.
         // Drop it instantly, let the compositor settle, then fade in on the new window.
         if (addressChanged || invalid || newFocus) {
@@ -502,7 +508,13 @@ ShellRoot {
     function applyHyprctl(raw) {
         var d
         try { d = JSON.parse(raw) } catch (e) { return }
-        if (!d || !d.address) return
+        if (!d || !d.address) {
+            commitState({ active: false, address: "", x: 0, y: 0, w: 0, h: 0,
+                          monitor: "", fullscreen: 0, floating: false,
+                          class: "", title: "", border: 0, rounding: 0,
+                          reserved: [0, 0, 0, 0] })
+            return
+        }
         var screens = Quickshell.screens
         var mon = screens.length ? screens[Math.min(Number(d.monitor) || 0, screens.length - 1)] : null
         var monName = mon ? String(mon.name) : ""
@@ -782,6 +794,13 @@ ShellRoot {
     }
 
     Timer {
+        id: closeProbe
+        interval: 150
+        repeat: false
+        onTriggered: root.probeActive()
+    }
+
+    Timer {
         id: stateReprobe
         interval: 180
         repeat: false
@@ -807,6 +826,15 @@ ShellRoot {
             // activewindow also fires when only the title changes (terminals
             // with a spinner). Treating it as focus caused a hide/recreate
             // every second; only activewindowv2's address is a real change.
+            if (event.name === "closewindow") {
+                var closed = normalizeAddress(event.data)
+                if (closed.length === 0
+                    || closed === normalizeAddress(root.winState.address)) {
+                    root.effectReveal = 0
+                    revealAnim.stop()
+                    closeProbe.restart()
+                }
+            }
             var focusEvents = ["workspace", "focusedmon"]
             if (focusEvents.indexOf(event.name) >= 0) {
                 root.effectReveal = 0
