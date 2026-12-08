@@ -24,5 +24,7 @@
   "systemTakeover": true,
   "randomColor": false,
   "takeoverMin": 1.0,
-  "brightnessTakeover": false
+  "brightnessTakeover": false,
+  "fpsFollow": true,
+  "fpsTarget": 60
 }

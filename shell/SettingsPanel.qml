@@ -452,11 +452,43 @@ PanelWindow {
                                         checked: panel.app.systemTakeover && panel.app.brightnessTakeover
                                         onToggled: function(value) { panel.app.setValue("brightnessTakeover", value) }
                                     }
+                                    WseToggle {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        enabled: panel.app.systemTakeover
+                                        opacity: panel.app.systemTakeover ? 1.0 : 0.45
+                                        label: "跟随 FPS"
+                                        hint: "读取 system-fps-show 的焦点 FPS；低于目标时降低密度和速度，高于目标保持基础值。"
+                                        checked: panel.app.systemTakeover && panel.app.fpsFollow
+                                        onToggled: function(value) { panel.app.setValue("fpsFollow", value) }
+                                    }
+                                    WseSlider {
+                                        width: parent.width
+                                        theme: panel.theme
+                                        visible: panel.app.systemTakeover && panel.app.fpsFollow
+                                        label: "FPS 目标"
+                                        from: 30; to: 240; step: 5; decimals: 0; suffix: " fps"
+                                        sourceValue: panel.app.fpsTarget
+                                        onMoved: function(v) { panel.app.setValue("fpsTarget", v) }
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        visible: panel.app.systemTakeover && panel.app.fpsFollow
+                                        text: panel.app.fpsInfo.available
+                                            ? "FPS " + Math.round(Number(panel.app.fpsInfo.value) || 0)
+                                                + " / 目标 " + panel.app.fpsTarget
+                                                + " · 保护 " + Math.round(Number(panel.app.fpsRatioTarget) * 100) + "%"
+                                                + (panel.app.fpsInfo.source.length > 0 ? " · " + panel.app.fpsInfo.source : "")
+                                            : "FPS 不可用：需要 system-fps-show 运行，并用 fps-launch 启动应用。"
+                                        color: panel.theme.muted
+                                        font.family: panel.theme.fontFamily
+                                        font.pixelSize: 11
+                                    }
 
                                     Column {
                                         width: parent.width
                                         spacing: 6
-                                        visible: panel.app.systemTakeover && (panel.app.adaptive || panel.app.brightnessTakeover)
+                                        visible: panel.app.systemTakeover && (panel.app.adaptive || panel.app.brightnessTakeover || panel.app.fpsFollow)
                                         Text {
                                             width: parent.width
                                             text: "核心 " + (panel.app.metrics.cores || 0) + " / " + (panel.app.metrics.totalCores || 0)

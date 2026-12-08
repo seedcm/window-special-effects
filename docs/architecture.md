@@ -103,6 +103,23 @@ PanelWindow 的关键属性：
 
 指标每 1 秒更新一次；QML 用 50ms 的指数平滑把三个比例过渡到目标值（时间常数约 0.7 秒），所以 CPU/GPU 突变不会让密度、速度或亮度瞬间跳变。呼吸速度不参与自适应，始终使用手动值。关闭“自适应”后立即改用基础值，指标进程也会停止。
 
+## system-fps-show 联动
+
+Quickshell 通过 FileView 直接监听 runtime/system-fps-show/state.json，不轮询 shell 命令：
+
+- fps.available / fps.value：焦点窗口实时 FPS。
+- display.refresh_hz：显示器刷新率，用于展示。
+- generated_at：超过 5 秒未更新则视为不可用，保护系数回到 1。
+- fps.source：探针或 MangoHud 来源。
+
+fpsFollow 必须同时满足 systemTakeover 才生效。目标 FPS 默认 60，可调 30–240：
+
+    ratio = min(1, fps / fpsTarget)
+    densityFactor = 0.55 + 0.45 * ratio
+    speedFactor   = 0.70 + 0.30 * ratio
+
+FPS 不可用时 ratio=1，不改变参数。FPS 变化同样经过 0.7 秒平滑。
+
 ## 亮度接管子项
 
 brightnessTakeover 必须同时满足 systemTakeover 才生效。它只改变光晕的 uBrightness/着色器亮度，不修改屏幕背光。

@@ -47,6 +47,8 @@ DEFAULTS = {
     "adaptive": True,
     "systemTakeover": True,
     "brightnessTakeover": False,
+    "fpsFollow": True,
+    "fpsTarget": 60,
     "takeoverMin": 1.0,
     "thickness": 3.0,
     "speed": 1.0,
@@ -75,6 +77,8 @@ SETTABLE = {
     "adaptive": ("bool", None, None),
     "systemTakeover": ("bool", None, None),
     "brightnessTakeover": ("bool", None, None),
+    "fpsFollow": ("bool", None, None),
+    "fpsTarget": ("int", 30, 240),
     "takeoverMin": ("float", 0.0, 3.0),
     "thickness": ("float", 1.0, 20.0),
     "speed": ("float", 0.1, 4.0),
@@ -488,7 +492,15 @@ def cmd_status(args) -> int:
         if cfg.get("adaptive", True): subs.append("CPU/GPU")
         if cfg.get("randomColor", False): subs.append("随机颜色")
         if cfg.get("brightnessTakeover", False): subs.append("亮度接管")
+        if cfg.get("fpsFollow", True): subs.append("FPS")
         print(f"系统接管 开  (子项: {', '.join(subs) if subs else '无'})")
+        if cfg.get("fpsFollow", True):
+            fi = state.get("fps", {}) if isinstance(state, dict) else {}
+            if fi.get("available"):
+                print(f"  FPS {fi.get('value', 0)} / 目标 {fi.get('target', cfg.get('fpsTarget', 60))}"
+                      f"  保护 {round(float(fi.get('ratio', 0)) * 100)}%")
+            else:
+                print("  FPS 不可用（需要 system-fps-show 且应用用 fps-launch 启动）")
         if cfg.get("brightnessTakeover", False):
             print(f"  亮度接管 负载 {round(float(takeover.get('load', 0)) * 100)}%"
                   f"  动画亮度 {round(float(takeover.get('brightness', cfg.get('brightness', 1))), 2)}"

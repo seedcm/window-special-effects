@@ -19,7 +19,7 @@ Only the focused window gets the effect: one small Wayland layer surface hugging
 - **Custom idle delay**: 0.5–15 s, then the frame timer stops; breathing keeps a low-rate pulse.
 - **GPU / CPU renderer**: switch in settings. GPU uses the discrete GPU by default; CPU uses Mesa llvmpipe software OpenGL.
 - **Motion**: clockwise, counter-clockwise, or gather the bright part toward the left/right/top/bottom edge.
-- **System takeover master switch**: when enabled, it owns CPU/GPU adaptation, random color and animation brightness takeover. When disabled, every value and the color come from your manual settings. Breathing speed is always manual. Transitions ease over ~0.7 s.
+- **System takeover master switch**: when enabled, it owns CPU/GPU adaptation, random color, animation brightness takeover and system-fps-show FPS protection. When disabled, every value and the color come from your manual settings. Breathing speed is always manual. Transitions ease over ~0.7 s.
 - No radius setting: the shader uses Hyprland decoration:rounding.
 - Settings panel, W/D/0 hotkeys, CLI, editable effects.
 
@@ -85,7 +85,7 @@ The installer copies the runtime, installs the CLI and GPU launcher, seeds the G
     window-effects reload
     window-effects doctor
 
-Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, randomColor, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, brightnessTakeover, takeoverMin, thickness, speed, padding, fps, fullscreen, idlePause.
+Set keys: enabled, effect, position, brightness, clarity, density, opacity, color, randomColor, breathing, breathDepth, breathSpeed, idleDelay, renderer, motion, adaptive, systemTakeover, brightnessTakeover, fpsFollow, fpsTarget, takeoverMin, thickness, speed, padding, fps, fullscreen, idlePause.
 
 ## GPU
 

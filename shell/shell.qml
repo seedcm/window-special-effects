@@ -13,6 +13,7 @@ ShellRoot {
     readonly property string configPath: configDir + "/config.json"
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     readonly property string statePath: runtimeDir + "/window-effects-state.json"
+    readonly property string fpsStatePath: runtimeDir + "/system-fps-show/state.json"
     readonly property string metricsPath: (Quickshell.env("WINDOW_EFFECTS_HOME")
         || (home + "/.local/lib/window-effects")) + "/wse-metrics.py"
 
@@ -27,6 +28,10 @@ ShellRoot {
     property bool randomColor: false
     property color animatedColor: "#f2f2f2"
     property bool systemTakeover: true
+    property bool fpsFollow: true
+    property int fpsTarget: 60
+    property var fpsInfo: ({ available: false, value: 0, frametime: 0,
+                            source: "", refresh: 0, windowClass: "", generatedAt: 0 })
     readonly property color activeColor: randomColorActive ? animatedColor : effectColor
     property bool breathing: true
     property real breathDepth: 0.55
@@ -41,6 +46,7 @@ ShellRoot {
     property real smoothCoreRatio: 0
     property real smoothCpuRatio: 0
     property real smoothGpuRatio: 0
+    property real smoothFpsRatio: 1.0
     property bool brightnessTakeover: false
     property real takeoverMin: 1.0
     property real thickness: 3.0
@@ -69,15 +75,21 @@ ShellRoot {
     readonly property bool randomColorActive: systemTakeover && randomColor
     readonly property bool brightnessTakeoverActive: systemTakeover && brightnessTakeover
     readonly property bool systemMetricsActive: systemTakeover && (adaptive || brightnessTakeover)
+    readonly property bool fpsFollowActive: systemTakeover && fpsFollow
+    readonly property real fpsRatioTarget: fpsFollowActive && fpsInfo.available
+        ? Math.max(0, Math.min(1, Number(fpsInfo.value) / Math.max(1, fpsTarget)))
+        : 1.0
     readonly property real metricCoreRatio: Math.max(0, Math.min(1, Number(metrics.coreRatio) || 0))
     readonly property real metricCpuRatio: Math.max(0, Math.min(1, Number(metrics.cpuRatio) || 0))
     readonly property real metricGpuRatio: Math.max(0, Math.min(1, Number(metrics.gpuRatio) || 0))
     // User values are the baseline; each metric interpolates the value toward
     // its configured maximum as the metric reaches 100%.
-    readonly property real effectiveDensity: adaptiveActive
-        ? density + (3.0 - density) * smoothCoreRatio : density
-    readonly property real effectiveSpeed: adaptiveActive
-        ? speed + (4.0 - speed) * smoothCpuRatio : speed
+    readonly property real effectiveDensity: (adaptiveActive
+        ? density + (3.0 - density) * smoothCoreRatio : density)
+        * (fpsFollowActive ? 0.55 + 0.45 * smoothFpsRatio : 1.0)
+    readonly property real effectiveSpeed: (adaptiveActive
+        ? speed + (4.0 - speed) * smoothCpuRatio : speed)
+        * (fpsFollowActive ? 0.70 + 0.30 * smoothFpsRatio : 1.0)
     readonly property real effectiveBrightness: brightnessTakeoverActive
         ? takeoverMin + (3.0 - takeoverMin) * systemLoadRatio
         : (adaptiveActive ? brightness + (3.0 - brightness) * smoothGpuRatio : brightness)
@@ -146,6 +158,29 @@ ShellRoot {
     function markActive() {
         recentlyActive = true
         activityTimer.restart()
+    }
+
+    function applyFpsState(raw) {
+        var d
+        try { d = JSON.parse(raw) } catch (e) { return }
+        if (!d || typeof d !== "object") return
+        var f = d.fps || ({})
+        var generated = Number(d.generated_at) || 0
+        var fresh = generated <= 0 || (Date.now() / 1000 - generated < 5)
+        fpsInfo = {
+            available: fresh && f.available === true,
+            value: Number(f.value) || 0,
+            frametime: Number(f.frametime_ms) || 0,
+            source: String(f.source || ""),
+            refresh: Number(d.display && d.display.refresh_hz) || 0,
+            windowClass: String(d.window && d.window.class || ""),
+            generatedAt: generated
+        }
+    }
+
+    function clearFpsState() {
+        fpsInfo = { available: false, value: 0, frametime: 0,
+                    source: "", refresh: 0, windowClass: "", generatedAt: 0 }
     }
 
     function applyMetrics(raw) {
@@ -227,6 +262,8 @@ ShellRoot {
             scheduleSave()
             return
         }
+        else if (key === "fpsFollow") fpsFollow = !!value
+        else if (key === "fpsTarget") fpsTarget = Math.round(clamp(Number(value), 30, 240))
         else if (key === "brightnessTakeover") {
             brightnessTakeover = !!value
             markActive()
@@ -265,7 +302,7 @@ ShellRoot {
             breathDepth: breathDepth, breathSpeed: breathSpeed, idleDelay: idleDelay,
             renderer: renderer, motion: motion, adaptive: adaptive,
             systemTakeover: systemTakeover, brightnessTakeover: brightnessTakeover,
-            takeoverMin: takeoverMin,
+            fpsFollow: fpsFollow, fpsTarget: fpsTarget, takeoverMin: takeoverMin,
             thickness: thickness, speed: speed,
             padding: padding, fps: fps, fullscreen: fullscreen, idlePause: idlePause
         }
@@ -304,6 +341,8 @@ ShellRoot {
             brightnessTakeover = !!d.systemTakeover
             systemTakeover = true
         }
+        if (d.fpsFollow !== undefined) fpsFollow = !!d.fpsFollow
+        if (d.fpsTarget !== undefined) fpsTarget = Math.round(clamp(Number(d.fpsTarget), 30, 240))
         if (d.takeoverMin !== undefined) takeoverMin = clamp(Number(d.takeoverMin), 0, 3)
         if (d.thickness !== undefined) thickness = clamp(Number(d.thickness), 1, 20)
         if (d.speed !== undefined) speed = clamp(Number(d.speed), 0.1, 4)
@@ -425,6 +464,10 @@ ShellRoot {
             recentlyActive: recentlyActive, frameRunning: frameTimer.running, window: winState,
             adaptive: adaptive, metrics: metrics, randomColor: randomColor,
             systemTakeover: systemTakeover, brightnessTakeover: brightnessTakeover,
+            fpsFollow: fpsFollow, fpsTarget: fpsTarget,
+            fps: { available: fpsInfo.available, value: fpsInfo.value,
+                   target: fpsTarget, ratio: fpsRatioTarget,
+                   source: fpsInfo.source, refresh: fpsInfo.refresh },
             activeColor: String(activeColor),
             effective: { density: effectiveDensity, speed: effectiveSpeed,
                          brightness: effectiveBrightness },
@@ -447,6 +490,11 @@ ShellRoot {
     }
 
     onRandomColorChanged: syncRandomColor()
+
+    onFpsFollowChanged: {
+        if (!fpsFollowActive) smoothFpsRatio = 1.0
+        markActive()
+    }
 
     onAdaptiveChanged: {
         if (!systemMetricsActive) {
@@ -472,6 +520,7 @@ ShellRoot {
             smoothCpuRatio = 0
             smoothGpuRatio = 0
         }
+        if (!systemTakeover) smoothFpsRatio = 1.0
         syncRandomColor()
         markActive()
     }
@@ -539,15 +588,17 @@ ShellRoot {
         id: adaptiveSmoother
         interval: 50
         repeat: true
-        running: root.systemMetricsActive
+        running: (root.systemMetricsActive || root.fpsFollowActive)
             && (Math.abs(root.metricCoreRatio - root.smoothCoreRatio) > 0.002
                 || Math.abs(root.metricCpuRatio - root.smoothCpuRatio) > 0.002
-                || Math.abs(root.metricGpuRatio - root.smoothGpuRatio) > 0.002)
+                || Math.abs(root.metricGpuRatio - root.smoothGpuRatio) > 0.002
+                || Math.abs(root.fpsRatioTarget - root.smoothFpsRatio) > 0.002)
         onTriggered: {
             var alpha = 1.0 - Math.exp(-0.05 / 0.70)
             root.smoothCoreRatio += (root.metricCoreRatio - root.smoothCoreRatio) * alpha
             root.smoothCpuRatio += (root.metricCpuRatio - root.smoothCpuRatio) * alpha
             root.smoothGpuRatio += (root.metricGpuRatio - root.smoothGpuRatio) * alpha
+            root.smoothFpsRatio += (root.fpsRatioTarget - root.smoothFpsRatio) * alpha
         }
     }
 
@@ -584,6 +635,36 @@ ShellRoot {
             root.configLoaded = true
             root.flushConfig()
         }
+    }
+
+    FileView {
+        id: fpsStateFile
+        path: root.fpsStatePath
+        watchChanges: true
+        preload: true
+        onFileChanged: reload()
+        onLoaded: root.applyFpsState(text())
+        onLoadFailed: root.clearFpsState()
+    }
+
+    Timer {
+        id: fpsFreshnessTimer
+        interval: 1000
+        repeat: true
+        running: true
+        onTriggered: {
+            if (root.fpsInfo.available && root.fpsInfo.generatedAt > 0
+                && Date.now() / 1000 - root.fpsInfo.generatedAt > 5)
+                root.clearFpsState()
+        }
+    }
+
+    Timer {
+        id: fpsRetryTimer
+        interval: 5000
+        repeat: true
+        running: root.systemTakeover && root.fpsFollow
+        onTriggered: if (!root.fpsInfo.available) fpsStateFile.reload()
     }
 
     FileView {
@@ -724,14 +805,14 @@ ShellRoot {
             var b = value === true || value === "true" || value === "on" || value === "1"
             if (k === "enabled" || k === "fullscreen" || k === "idlePause"
                 || k === "breathing" || k === "adaptive" || k === "systemTakeover"
-                || k === "brightnessTakeover" || k === "randomColor")
+                || k === "brightnessTakeover" || k === "randomColor" || k === "fpsFollow")
                 root.setValue(k, b)
             else if (k === "renderer")
                 root.setValue(k, String(value))
             else if (k === "brightness" || k === "clarity" || k === "density" || k === "opacity"
                      || k === "thickness" || k === "speed" || k === "padding" || k === "fps"
                      || k === "breathDepth" || k === "breathSpeed" || k === "idleDelay"
-                     || k === "takeoverMin")
+                     || k === "takeoverMin" || k === "fpsTarget")
                 root.setValue(k, Number(value))
             else
                 root.setValue(k, String(value))
